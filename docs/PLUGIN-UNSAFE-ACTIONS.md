@@ -127,6 +127,21 @@ Options that write their output to a path named in the command are blocked when 
 
 With the default settings these options work as before.
 
+Git creates or overwrites the file at the named path with the permissions of the process running it, so if an
+application builds a command from data it can't fully sanitise, for example passing user-supplied arguments to
+`git.raw()`, that data could point the output at a file outside the repository:
+
+```typescript
+// the attacker controls `args`, which the application passes on to git.raw()
+const args = ['diff', '--output=/home/app/.bashrc', 'HEAD~1'];
+await simpleGit().raw(args);
+```
+
+The diff, which the attacker can shape through the content of the commits it compares, replaces `~/.bashrc` and
+runs the next time a shell starts for that user. In strict mode the `--output` option is rejected before git runs,
+so no file is written. This is a defence-in-depth layer: options passed to `git.raw()` are trusted input, and
+applications should still validate them.
+
 ```typescript
 import { writeFile } from 'node:fs/promises';
 import { simpleGit } from 'simple-git';
