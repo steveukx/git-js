@@ -8,5 +8,9 @@
   "updateInternalDependencies": "patch",
   "ignore": [
     "@simple-git/test-utils"
-  ]
+  ],
+  "privatePackages": {
+    "version": false,
+    "tag": false
+  }
 }
