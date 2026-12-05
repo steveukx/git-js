@@ -367,10 +367,12 @@ arguments `git.cmd` builds are still checked by the [unsafe actions](https://git
 
 -  `.interpretTrailers(commitMessage)` parses the trailers from the supplied commit message, supplied in either `string` or `Buffer` format, does not accept additional options.
 
-## git hash-object
+## git hash-object / hash properties
 
 -  `.hashObject(filePath, write = false)` computes the object ID value for the contents of the named file (which can be
    outside of the work tree), optionally writing the resulting value to the object database.
+-  `.emptyTreeCommit()` gets the hash of the empty tree for the repo, the state it was in before `git.firstCommit` was
+   applied. Useful for computing the insert-only initial commit with `git.diffSummary([emptyTree, firstCommit])`.
 
 ## git init
 
