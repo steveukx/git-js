@@ -41,21 +41,23 @@ describe('command-running options', () => {
          [['-yx', 'diff -u']],
          [['--extcmd=diff -u']],
          [['--extcmd', 'diff -u']],
-         [['--ex=diff -u']],
       ])('requires allowUnsafeExec for %j', (args) => {
          expect(parseArgv('difftool', ...args, 'HEAD').vulnerabilities).toEqual(
             oneVulnerability('allowUnsafeExec')
          );
       });
 
-      it.each([[['-y', '-t', 'meld']], [['--tool=meld']], [['--dir-diff']]])(
-         'permits %j',
-         (args) => {
-            expect(parseArgv('difftool', ...args, 'HEAD').vulnerabilities).toEqual(
-               noVulnerabilities()
-            );
-         }
-      );
+      it.each([
+         [['-y', '-t', 'meld']],
+         [['--tool=meld']],
+         [['--dir-diff']],
+         // passed on to `git diff`, which rejects it, rather than read as `--extcmd`
+         [['--ex=diff -u']],
+      ])('permits %j', (args) => {
+         expect(parseArgv('difftool', ...args, 'HEAD').vulnerabilities).toEqual(
+            noVulnerabilities()
+         );
+      });
    });
 
    describe('configuration', () => {

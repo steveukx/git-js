@@ -102,8 +102,9 @@ const preventUnsafeFlags = [
    preventFlagBuilder('send-email', /^--?(to-cm|cc-cm|hea|sendm)[a-z-]*(=|$)/, 'allowUnsafeExec', {
       name: '--to-cmd, --cc-cmd, --header-cmd or --sendmail-cmd',
    }),
-   // `git difftool` runs the value of `-x` / `--extcmd` (abbreviated as short as `--ex`) as the diff command
-   preventFlagBuilder('difftool', /^(-\w*x|--ex(t(c(md?)?)?)?$)/, 'allowUnsafeExec', {
+   // `git difftool` runs the value of `-x` / `--extcmd` as the diff command. It passes options it doesn't
+   // know on to `git diff`, so an abbreviation such as `--extc` is never read as `--extcmd`.
+   preventFlagBuilder('difftool', /^(-\w*x|--extcmd$)/, 'allowUnsafeExec', {
       name: '-x or --extcmd',
    }),
 

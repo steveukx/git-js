@@ -10,6 +10,7 @@ each requiring `allowUnsafeExec`:
 - the `-x` / `--extcmd` options of `git difftool`
 - the `gc.recentObjectsHook` configuration key
 
-Abbreviated forms of these options are covered in the same way. When the recommended checks are enabled
+Abbreviated forms of the `send-email` options (for example `--to-cm`) are covered in the same way, as `git send-email`
+reads its options with Perl's `Getopt::Long` and so isn't covered by the abbreviated options protection. When the recommended checks are enabled
 (`unsafe.recommended: true` or `strict: true`), configuration keys ending in `hook` are also caught by the
 catch-all rules under `allowUnsafeCommandBinaries`, alongside keys ending in `.cmd` or `command`.
