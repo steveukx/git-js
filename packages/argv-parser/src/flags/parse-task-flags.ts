@@ -3,6 +3,7 @@ import { isPathSpec, toPaths } from '@simple-git/args-pathspec';
 import { getFlagSpecForTask } from '../tokens/flag-specs';
 import { expandToken } from '../tokens/token-expander';
 import type { Flag } from './flags.helpers';
+import { forwardsArgumentsToFetch } from './forwarding-tasks';
 
 type TaskFlags = {
    flags: Flag[];
@@ -71,6 +72,23 @@ export function parseTaskFlags(
       }
 
       i = next;
+   }
+
+   // `git pull` / `git remote update` append these to the `git fetch` they run without a `--`, so
+   // any that start with `-` are options as far as `git` is concerned and are analysed as such
+   if (forwardsArgumentsToFetch(task, positionals)) {
+      for (const path of pathspecs) {
+         if (path.startsWith('-') && path.length > 1) {
+            for (const token of expandToken(path, spec)) {
+               flags.push({
+                  name: token.name,
+                  value: token.value,
+                  absorbedNext: false,
+                  isGlobal: false,
+               });
+            }
+         }
+      }
    }
 
    return { flags, positionals, pathspecs };

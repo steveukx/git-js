@@ -304,6 +304,9 @@ Note: as of version 3.33.0, `repoPath` and `localPath` are passed to `git` as "p
    - the git sub-command must be written literally
    - a value can't start an argument with `-`, unless it comes after a literal `--` or is wrapped with
      `pathspec()`. Pass option values as `--option=${value}`.
+   - a literal `--` only ends the options when `git` can't read it as the value of the option before it
+     (`commit -m -- ${value}` uses `--` as the message), and never for `pull` or `remote update`, which pass
+     the arguments after `--` to `git fetch`. Values starting with `-` are rejected in both cases.
    - configuration keys must be written literally: `-c user.name=${name}` is allowed, `-c ${setting}` isn't
    - values that select a remote helper transport (`ext::...`, `fd::...`) are always rejected
 

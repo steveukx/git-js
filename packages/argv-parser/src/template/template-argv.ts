@@ -1,6 +1,8 @@
-import { isPathSpec } from '@simple-git/args-pathspec';
+import { isPathSpec, toPaths } from '@simple-git/args-pathspec';
 
-import { GLOBAL } from '../tokens/flag-specs';
+import { forwardsArgumentsToFetch } from '../flags/forwarding-tasks';
+import { GLOBAL, getFlagSpecForTask } from '../tokens/flag-specs';
+import { expandToken } from '../tokens/token-expander';
 import { TemplateValue } from './template-values';
 
 /**
@@ -24,6 +26,32 @@ const GLOBAL_VALUE_FLAGS = new Set([
    ...[...GLOBAL.short].filter(([, consumesNext]) => consumesNext).map(([char]) => `-${char}`),
    ...[...GLOBAL.long].map((stem) => `--${stem}`),
 ]);
+
+/**
+ * Whether a literal option written after the sub-command may take the next token as its value. Options with
+ * an `=` value, and short switches the sub-command's flag spec knows don't take a value, are the only ones
+ * that can't, any other option may (for example `commit -m --` uses `--` as the message).
+ */
+function mayTakeNextToken(token: string, task: string): boolean {
+   if (!token.startsWith('-') || token === '--' || token.length < 2 || token.includes('=')) {
+      return false;
+   }
+
+   if (token.startsWith('--')) {
+      return true;
+   }
+
+   const spec = getFlagSpecForTask(task);
+   const parsed = expandToken(token, spec);
+   const last = parsed[parsed.length - 1];
+
+   if (parsed.length === 1 && last.name === token && token.length > 2) {
+      // a cluster with characters the flag spec doesn't know, git may read part of it as taking a value
+      return true;
+   }
+
+   return [...token.slice(1)].some((char) => !spec.short.has(char)) || last.needsNext;
+}
 
 function fail(message: string): never {
    throw new GitTemplateError(message);
@@ -135,6 +163,16 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
    let afterDoubleDash = false;
    let previousLiteral: string | undefined;
 
+   /** the previous literal option may take this token as its value */
+   let pendingOptionValue = false;
+
+   /** a literal `--` was (or may have been) read by git as the value of an option */
+   let doubleDashIsOptionValue = false;
+
+   /** literal arguments after the sub-command, used to detect `remote update` */
+   const taskPositionals: string[] = [];
+   const forwardsToFetch = () => forwardsArgumentsToFetch(task, taskPositionals);
+
    for (const parts of tokenise(strings, values)) {
       const literalOnly = parts.every((part) => !('value' in part));
 
@@ -142,7 +180,23 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
          const token = parts.map((part) => part.text).join('');
          argv.push(token);
          previousLiteral = token;
-         afterDoubleDash ||= task !== undefined && token === '--';
+         if (task !== undefined && !afterDoubleDash) {
+            if (token === '--') {
+               if (pendingOptionValue) {
+                  doubleDashIsOptionValue = true;
+               } else {
+                  afterDoubleDash = true;
+               }
+               pendingOptionValue = false;
+            } else if (pendingOptionValue) {
+               pendingOptionValue = false;
+            } else {
+               pendingOptionValue = mayTakeNextToken(token, task);
+               if (!token.startsWith('-')) {
+                  taskPositionals.push(token);
+               }
+            }
+         }
          if (
             task === undefined &&
             !token.startsWith('-') &&
@@ -173,18 +227,37 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
          );
       }
 
+      pendingOptionValue = false;
+
       // a standalone value: `${value}`
       if (parts.length === 1) {
          const { value } = parts[0];
 
          if (isPathSpec(value)) {
+            if (
+               (forwardsToFetch() || doubleDashIsOptionValue) &&
+               toPaths(value).some((path) => path.startsWith('-'))
+            ) {
+               fail(
+                  forwardsToFetch()
+                     ? `pathspec value ${describe(value)} would be read as an option, "git ${task}" passes the arguments after "--" to "git fetch"`
+                     : `pathspec value ${describe(value)} would be read as an option, an earlier "--" is the value of an option rather than the end of the options`
+               );
+            }
             argv.push(value);
          } else {
             for (const item of Array.isArray(value) ? value : [value]) {
                const text = valueToString(item);
                if (text.startsWith('-') && !afterDoubleDash) {
                   fail(
-                     `interpolated value ${describe(text)} would be read as an option, values that may start with "-" must follow "--" or be wrapped with pathspec()`
+                     doubleDashIsOptionValue
+                        ? `interpolated value ${describe(text)} would be read as an option, the earlier "--" is the value of an option rather than the end of the options, write "--" after a non-option argument or use "--option=\${value}"`
+                        : `interpolated value ${describe(text)} would be read as an option, values that may start with "-" must follow "--" or be wrapped with pathspec()`
+                  );
+               }
+               if (text.startsWith('-') && forwardsToFetch()) {
+                  fail(
+                     `interpolated value ${describe(text)} would be read as an option, "git ${task}" passes the arguments after "--" to "git fetch"`
                   );
                }
                argv.push(text);
@@ -212,7 +285,7 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
          }
       }
 
-      if (firstValueAt === 0 && token.startsWith('-') && !afterDoubleDash) {
+      if (firstValueAt === 0 && token.startsWith('-') && (!afterDoubleDash || forwardsToFetch())) {
          fail(`interpolated value ${describe(token)} would be read as an option`);
       }
 
