@@ -129,7 +129,6 @@ const preventUnsafeConfig = [
    preventExpandedConfigBuilder('filter.smudge', 'allowUnsafeFilter'),
    preventExpandedConfigBuilder('gpg.program', 'allowUnsafeGpgProgram'),
    preventExpandedConfigBuilder('gpg.defaultKeyCommand', 'allowUnsafeGpgProgram'),
-   // run as a shell command to list extra objects to keep while pruning (`git gc`, `git repack`)
    preventConfigBuilder('gc.recentObjectsHook', 'allowUnsafeExec'),
    preventConfigBuilder('include.path', 'allowUnsafeInclude'),
    preventExpandedConfigBuilder('includeIf', 'allowUnsafeInclude'),
