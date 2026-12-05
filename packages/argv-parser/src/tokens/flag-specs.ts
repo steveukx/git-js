@@ -12,13 +12,6 @@ export interface FlagSpec {
    readonly long: ReadonlySet<string>;
 }
 
-const UNIVERSAL: FlagSpec = {
-   short: new Map([
-      ['c', true], //  -c <k=v>    set config key for this invocation
-   ]),
-   long: new Set(),
-};
-
 export const GLOBAL: FlagSpec = {
    short: new Map([
       ['C', true], //  -C <path>   change working directory
@@ -26,7 +19,7 @@ export const GLOBAL: FlagSpec = {
       ['h', false], // -h          help
       ['p', false], // -p          paginate
       ['v', false], // -v          version
-      ...UNIVERSAL.short.entries(),
+      ['c', true], //  -c <k=v>    set config key for this invocation
    ]),
    long: new Set([
       'attr-source',
@@ -40,10 +33,21 @@ export const GLOBAL: FlagSpec = {
    ]),
 };
 
+// After the sub-command, `-c` is a plain switch unless the sub-command defines it as taking a value
+// (for example `clone -c <k=v>`, `commit -c <commit>`, `switch -c <branch>`). Elsewhere git reads it
+// as a switch: `grep -c` is `--count`, `log -c` / `diff -c` / `show -c` select the combined diff
+// format, `ls-files -c` is `--cached`. Reading it as value-taking there would hide the next token.
 const COMMANDS: Record<string, FlagSpec> = {
+   archive: {
+      short: new Map([
+         ['c', false], // no `-c` of its own, with `--remote` unknown options are sent to the remote
+      ]),
+      long: new Set(),
+   },
    clone: {
       short: new Map([
          ['b', true], // -b <branch>
+         ['c', true], // -c <k=v>        set config key in the new repository
          ['j', true], // -j <n>          parallel jobs
          ['l', false], // -l local
          ['n', false], // -n no-checkout
@@ -83,9 +87,24 @@ const COMMANDS: Record<string, FlagSpec> = {
       short: new Map(),
       long: new Set(['upload-pack']),
    },
+   grep: {
+      short: new Map([
+         ['c', false], // -c  count
+      ]),
+      long: new Set(),
+   },
    init: {
       short: new Map(),
       long: new Set(['template']),
+   },
+   notes: {
+      short: new Map([
+         ['C', true], // -C <object>  reuse message
+         ['F', true], // -F <file>    read message from file
+         ['c', true], // -c <object>  reedit message
+         ['m', true], // -m <msg>
+      ]),
+      long: new Set(['file', 'message', 'reedit-message', 'reuse-message']),
    },
    pull: {
       short: new Map(),
@@ -115,6 +134,13 @@ const COMMANDS: Record<string, FlagSpec> = {
       short: new Map(),
       long: new Set(['cc-cmd', 'header-cmd', 'sendmail-cmd', 'to-cmd']),
    },
+   switch: {
+      short: new Map([
+         ['C', true], // -C <branch>  force create
+         ['c', true], // -c <branch>  create
+      ]),
+      long: new Set(['create', 'force-create', 'orphan']),
+   },
 };
 
 const EMPTY: FlagSpec = { short: new Map(), long: new Set() };
@@ -123,7 +149,7 @@ export function getFlagSpecForTask(task?: string | null) {
    const spec = COMMANDS[task ?? ''] ?? EMPTY;
 
    return {
-      short: new Map([...UNIVERSAL.short.entries(), ...spec.short.entries()]),
+      short: new Map([['c', false], ...spec.short.entries()]),
       long: spec.long,
    };
 }
