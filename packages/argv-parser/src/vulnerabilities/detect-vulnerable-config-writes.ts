@@ -129,6 +129,7 @@ const preventUnsafeConfig = [
    preventExpandedConfigBuilder('filter.smudge', 'allowUnsafeFilter'),
    preventExpandedConfigBuilder('gpg.program', 'allowUnsafeGpgProgram'),
    preventExpandedConfigBuilder('gpg.defaultKeyCommand', 'allowUnsafeGpgProgram'),
+   preventConfigBuilder('gc.recentObjectsHook', 'allowUnsafeExec'),
    preventConfigBuilder('include.path', 'allowUnsafeInclude'),
    preventExpandedConfigBuilder('includeIf', 'allowUnsafeInclude'),
    preventConfigBuilder('init.templateDir', 'allowUnsafeTemplateDir'),
@@ -148,8 +149,9 @@ const preventUnsafeConfig = [
    preventExpandedConfigBuilder('trailer.command', 'allowUnsafeCommandBinaries'),
    preventExpandedConfigBuilder('url.insteadOf', 'allowUnsafeUrlRewrite'),
 
-   // catch-all configuration using the "foo.command" or "bar.cmd" naming convention, only blocked
-   // when the `recommended` checks are enabled
+   // catch-all configuration using the "foo.command", "bar.cmd" or "baz.someHook" naming conventions,
+   // only blocked when the `recommended` checks are enabled
    preventConfigBuilder(/command$/, 'allowUnsafeCommandBinaries', '/command$/', 'recommended'),
    preventConfigBuilder(/\.cmd$/, 'allowUnsafeCommandBinaries', '/\\.cmd$/', 'recommended'),
+   preventConfigBuilder(/hook$/, 'allowUnsafeCommandBinaries', '/hook$/', 'recommended'),
 ];
