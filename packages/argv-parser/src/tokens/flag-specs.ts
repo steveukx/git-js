@@ -72,6 +72,13 @@ const COMMANDS: Record<string, FlagSpec> = {
       ]),
       long: new Set(['blob', 'comment', 'default', 'file', 'type', 'value']),
    },
+   difftool: {
+      short: new Map([
+         ['t', true], // -t <tool>
+         ['x', true], // -x <command>
+      ]),
+      long: new Set(['extcmd', 'tool']),
+   },
    fetch: {
       short: new Map(),
       long: new Set(['upload-pack']),
@@ -103,6 +110,10 @@ const COMMANDS: Record<string, FlagSpec> = {
          ['x', true], // -x <cmd>      exec
       ]),
       long: new Set(['exec', 'onto', 'strategy', 'strategy-option']),
+   },
+   'send-email': {
+      short: new Map(),
+      long: new Set(['cc-cmd', 'header-cmd', 'sendmail-cmd', 'to-cmd']),
    },
 };
 

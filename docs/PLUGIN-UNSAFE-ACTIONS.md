@@ -92,7 +92,7 @@ content can't be checked against `allowConfig`).
 New in 4.1.
 
 Some checks use broader catch-all rules rather than naming known-unsafe keys, for example blocking any
-configuration key ending in `.cmd` or `command` under `allowUnsafeCommandBinaries`. As these can block keys that
+configuration key ending in `.cmd`, `command` or `hook` under `allowUnsafeCommandBinaries`. As these can block keys that
 were previously permitted, they are only enforced when the recommended checks are enabled with
 `unsafe.recommended: true`, or implied by `strict: true`. This will be the default in the next major version.
 
@@ -692,13 +692,22 @@ await simpleGit({ unsafe: { allowUnsafeExec: true } })
    .raw('--exec-path=/opt/custom/libexec/git-core', 'ls-remote', 'https://example.com/repo.git');
 ```
 
-The `allowUnsafeExec` category also applies to `--exec` or `-x` options when rebasing, and to the `--setup`,
-`--env-filter`, `--tree-filter`, `--index-filter`, `--parent-filter`, `--msg-filter`, `--commit-filter` and
-`--tag-name-filter` options of `git filter-branch`, which each run their value as a shell command.
+The `allowUnsafeExec` category also applies to options and configuration that run their value as a shell command:
+
+- `--exec` or `-x` when rebasing
+- the `--setup`, `--env-filter`, `--tree-filter`, `--index-filter`, `--parent-filter`, `--msg-filter`,
+  `--commit-filter` and `--tag-name-filter` options of `git filter-branch`
+- the `--to-cmd`, `--cc-cmd`, `--header-cmd` and `--sendmail-cmd` options of `git send-email`
+- the `-x` / `--extcmd` options of `git difftool`
+- the `gc.recentObjectsHook` configuration key, run by `git gc` and `git repack` while pruning
+
+Abbreviated forms of these options (for example `--ex` for `--extcmd`) are covered in the same way.
 
 ```typescript
 // throws
 await simpleGit().raw('filter-branch', '--tree-filter', 'malicious-binary', '--', '--all');
+await simpleGit().raw('send-email', '--to-cmd=malicious-binary', '--dry-run', 'HEAD^');
+await simpleGit().raw('difftool', '--extcmd=malicious-binary', 'HEAD');
 
 // opt in to running filter-branch commands
 await simpleGit({ unsafe: { allowUnsafeExec: true } })
@@ -833,6 +842,9 @@ await simpleGit({ unsafe: { allowUnsafeUrlRewrite: true } })
 
 All of these are blocked unless the specific keys are named in `allowConfig`, or the deprecated
 `allowUnsafeSendEmailConfig` option is enabled.
+
+The matching command line options (`--to-cmd`, `--cc-cmd`, `--header-cmd` and `--sendmail-cmd`) are covered by
+[`allowUnsafeExec`](#git-executable-path).
 
 ```typescript
 import { simpleGit } from 'simple-git';

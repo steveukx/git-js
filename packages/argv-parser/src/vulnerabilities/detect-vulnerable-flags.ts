@@ -97,6 +97,16 @@ const preventUnsafeFlags = [
       { name: '--setup or --<type>-filter' }
    ),
 
+   // `git send-email` runs the value of each of these as a shell command. It reads its options with Perl's
+   // Getopt::Long, which accepts unambiguous abbreviations (`--to-cm`, `--sendm`) and a single leading dash.
+   preventFlagBuilder('send-email', /^--?(to-cm|cc-cm|hea|sendm)[a-z-]*(=|$)/, 'allowUnsafeExec', {
+      name: '--to-cmd, --cc-cmd, --header-cmd or --sendmail-cmd',
+   }),
+   // `git difftool` runs the value of `-x` / `--extcmd` (abbreviated as short as `--ex`) as the diff command
+   preventFlagBuilder('difftool', /^(-\w*x|--ex(t(c(md?)?)?)?$)/, 'allowUnsafeExec', {
+      name: '-x or --extcmd',
+   }),
+
    // `git grep` configures a pager with `-O<cmd>` (potentially clustered as `-iO<cmd>`), or through the long-form
    // `--open-files-in-pager`. Without a value both use the configured pager, so are permitted.
    preventFlagBuilder('grep', /^-\w*O./, 'allowUnsafePager', { name: '-O' }),
