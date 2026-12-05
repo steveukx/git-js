@@ -12,6 +12,7 @@ export {
    SAFE_CONFIG_KEYS,
 } from './src/config/config-allow-list';
 export { isGitEnvKey, isGuardedEnvKey, parseEnv } from './src/env/parse-env';
+export { forwardsPathsAsOptions } from './src/flags/forwarding-tasks';
 export { refName } from './src/template/ref-name';
 export { type RemoteProtocol, type RemoteUrlOptions, remoteUrl } from './src/template/remote-url';
 export {
