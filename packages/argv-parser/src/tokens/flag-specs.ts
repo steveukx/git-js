@@ -78,8 +78,12 @@ const COMMANDS: Record<string, FlagSpec> = {
    },
    difftool: {
       short: new Map([
+         ['d', false], // -d dir-diff
+         ['g', false], // -g gui
+         ['h', false], // -h help
          ['t', true], // -t <tool>
          ['x', true], // -x <command>
+         ['y', false], // -y no-prompt
       ]),
       long: new Set(['extcmd', 'tool']),
    },

@@ -39,6 +39,9 @@ describe('command-running options', () => {
          [['-x', 'diff -u']],
          [['-xdiff']],
          [['-yx', 'diff -u']],
+         [['-dyx', 'diff -u']],
+         [['-gx', 'diff -u']],
+         [['-yxdiff']],
          [['--extcmd=diff -u']],
          [['--extcmd', 'diff -u']],
       ])('requires allowUnsafeExec for %j', (args) => {
@@ -53,6 +56,13 @@ describe('command-running options', () => {
          [['--dir-diff']],
          // passed on to `git diff`, which rejects it, rather than read as `--extcmd`
          [['--ex=diff -u']],
+         // `x` is part of the tool name
+         [['-tlinux']],
+         // clusters starting with a `git diff` option are passed on to `git diff` as a whole
+         [['-px']],
+         [['-Rx']],
+         [['-wyx']],
+         [['-Sfix']],
       ])('permits %j', (args) => {
          expect(parseArgv('difftool', ...args, 'HEAD').vulnerabilities).toEqual(
             noVulnerabilities()

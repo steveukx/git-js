@@ -103,8 +103,10 @@ const preventUnsafeFlags = [
       name: '--to-cmd, --cc-cmd, --header-cmd or --sendmail-cmd',
    }),
    // `git difftool` runs the value of `-x` / `--extcmd` as the diff command. It passes options it doesn't
-   // know on to `git diff`, so an abbreviation such as `--extc` is never read as `--extcmd`.
-   preventFlagBuilder('difftool', /^(-\w*x|--extcmd$)/, 'allowUnsafeExec', {
+   // know on to `git diff`, so an abbreviation such as `--extc` is never read as `--extcmd`, and in a short
+   // cluster `x` is only `-x` when it follows difftool's own switches (`-d`, `-g`, `-h`, `-y`): in `-tlinux`
+   // it is part of the tool name, and a cluster such as `-px` is handed to `git diff` as a whole.
+   preventFlagBuilder('difftool', /^(-[dghy]*x|--extcmd$)/, 'allowUnsafeExec', {
       name: '-x or --extcmd',
    }),
 
