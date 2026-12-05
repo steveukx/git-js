@@ -7,6 +7,7 @@ import { cmdTask } from './tasks/cmd';
 import commit from './tasks/commit';
 import config from './tasks/config';
 import countObjects from './tasks/count-objects';
+import emptyTreeCommit from './tasks/empty-tree-commit';
 import firstCommit from './tasks/first-commit';
 import grep from './tasks/grep';
 import { hashObjectTask } from './tasks/hash-object';
@@ -162,6 +163,7 @@ Object.assign(
    commit(),
    config(),
    countObjects(),
+   emptyTreeCommit(),
    firstCommit(),
    grep(),
    interpretTrailers(),

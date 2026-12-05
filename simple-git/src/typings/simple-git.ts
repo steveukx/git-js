@@ -551,6 +551,12 @@ export interface SimpleGit extends SimpleGitBase {
    diffSummary(callback?: SimpleGitTaskCallback<DiffResult>): Response<DiffResult>;
 
    /**
+    * Gets the hash of the empty tree for the repo, the state immediately prior to the first commit in the repo.
+    * Useful as the starting point when diffing the first commit, for example `git.diffSummary([emptyTree, firstCommit])`
+    */
+   emptyTreeCommit(callback?: SimpleGitTaskCallback<string>): Response<string>;
+
+   /**
     * Sets an environment variable for the spawned child process, either supply both a name and value as strings or
     * a single object to entirely replace the current environment variables.
     *
