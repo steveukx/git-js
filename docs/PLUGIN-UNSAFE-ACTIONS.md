@@ -41,7 +41,8 @@ A key in neither list:
 
 - is rejected with a `GitPluginError` when it is one of the known-unsafe keys described in the rest of this page
 - otherwise emits a one-off `SIMPLE_GIT_UNLISTED_CONFIG` process warning and is allowed to run. Set
-  `strict: true` to reject these keys instead. This will be the default in the next major version.
+  `strict: true` to reject these keys instead, for example transport settings such as `http.proxy`,
+  `http.sslVerify` and `http.sslCAInfo`. This will be the default in the next major version.
 
 ```typescript
 // throws for any key that isn't in the built-in safe list or allowConfig
@@ -83,7 +84,7 @@ simpleGit({ allowEnvironment: ['GIT_SSH_COMMAND'] });
 ```
 
 These options are not deprecated because they also cover command line options that can't be named in
-`allowConfig`: `allowUnsafePack`, `allowUnsafeExec`, `allowUnsafeTemplateDir`, `allowUnsafeConfigPaths`,
+`allowConfig`: `allowUnsafePack`, `allowUnsafeExec`, `allowUnsafeOutputPath`, `allowUnsafeTemplateDir`, `allowUnsafeConfigPaths`,
 `allowUnsafeConfigRename` and `allowUnsafeConfigEnvCount` (which is still needed for `GIT_CONFIG_PARAMETERS`, its
 content can't be checked against `allowConfig`).
 
@@ -112,6 +113,53 @@ await simpleGit({ unsafe: { recommended: true }, allowConfig: ['foo.bar.cmd'] })
 
 Vulnerabilities reported by `@simple-git/argv-parser` carry a `level` of either `default` (explicitly identified) or
 `recommended` (caught by a catch-all rule).
+
+### Output paths
+
+New in 4.2.
+
+Options that write their output to a path named in the command are blocked when the recommended checks are enabled
+(`unsafe.recommended: true`, or implied by `strict: true`), unless `allowUnsafeOutputPath` is enabled:
+
+- `--output=<file>` on `diff`-family commands (`diff`, `log`, `show`, ...), `format-patch` and `archive`
+- `format-patch -o <dir>` / `--output-directory=<dir>`
+- `archive -o <file>`
+
+With the default settings these options work as before.
+
+Git creates or overwrites the file at the named path with the permissions of the process running it, so if an
+application builds a command from data it can't fully sanitise, for example passing user-supplied arguments to
+`git.raw()`, that data could point the output at a file outside the repository:
+
+```typescript
+// the attacker controls `args`, which the application passes on to git.raw()
+const args = ['diff', '--output=/home/app/.bashrc', 'HEAD~1'];
+await simpleGit().raw(args);
+```
+
+The diff, which the attacker can shape through the content of the commits it compares, replaces `~/.bashrc` and
+runs the next time a shell starts for that user. In strict mode the `--output` option is rejected before git runs,
+so no file is written. This is a defence-in-depth layer: options passed to `git.raw()` are trusted input, and
+applications should still validate them.
+
+```typescript
+import { writeFile } from 'node:fs/promises';
+import { simpleGit } from 'simple-git';
+
+// throws the GitPluginError for allowUnsafeOutputPath
+await simpleGit({ strict: true }).diff(['--output=changes.patch', 'main...feature']);
+await simpleGit({ strict: true }).raw('format-patch', '-o', 'outgoing/', 'main..feature');
+
+// opt in to writing output files
+await simpleGit({ strict: true, unsafe: { allowUnsafeOutputPath: true } })
+   .diff(['--output=changes.patch', 'main...feature']);
+
+// or write the file from your application, which works in every mode
+await writeFile('changes.patch', await simpleGit({ strict: true }).diff(['main...feature']));
+```
+
+Calls that don't name an output path, such as `git.diff(['main...feature'])` or
+`git.raw('format-patch', '--stdout', 'main..feature')`, are unaffected.
 
 ### Allow Environment
 

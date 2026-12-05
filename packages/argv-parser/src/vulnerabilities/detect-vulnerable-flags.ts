@@ -1,5 +1,9 @@
 import type { Flag } from '../flags/flags.helpers';
-import type { Vulnerability, VulnerabilityCategory } from './vulnerability.types';
+import type {
+   Vulnerability,
+   VulnerabilityCategory,
+   VulnerabilityLevel,
+} from './vulnerability.types';
 
 export function* detectVulnerableFlags(
    task: null | string,
@@ -30,6 +34,9 @@ interface PreventFlagOptions {
     * such as `--git-dir` and `--exec-path` are getters rather than setters.
     */
    withValue?: boolean;
+
+   /** Level reported for a match, `recommended` rules are only enforced with the recommended checks */
+   level?: VulnerabilityLevel;
 }
 
 function preventFlagBuilder(
@@ -41,6 +48,7 @@ function preventFlagBuilder(
       exceptTask,
       globalOnly = false,
       withValue = false,
+      level = 'default',
    }: PreventFlagOptions = {}
 ) {
    const regex = typeof flag === 'string' ? new RegExp(`\\s*${flag.toLowerCase()}`) : flag;
@@ -66,7 +74,7 @@ function preventFlagBuilder(
       if (regex.test(flag.name)) {
          return {
             category,
-            level: 'default',
+            level,
             message,
          };
       }
@@ -114,6 +122,23 @@ const preventUnsafeFlags = [
    // `--open-files-in-pager`. Without a value both use the configured pager, so are permitted.
    preventFlagBuilder('grep', /^-\w*O./, 'allowUnsafePager', { name: '-O' }),
    preventFlagBuilder('grep', '--open-files-in-pager', 'allowUnsafePager', { withValue: true }),
+
+   // options that write their output to a path named in the command, enforced with the recommended checks:
+   // `--output=<file>` is a diff option (`diff`, `log`, `show`, `format-patch`, ...) and an `archive` option,
+   // `format-patch -o <dir>` / `--output-directory` and `archive -o <file>` are their short / directory forms.
+   // `--output-indicator-*` are unrelated diff options and remain permitted.
+   preventFlagBuilder(null, /^--output$/, 'allowUnsafeOutputPath', {
+      name: '--output',
+      level: 'recommended',
+   }),
+   preventFlagBuilder('format-patch', /^(-\w*o|--output-directory$)/, 'allowUnsafeOutputPath', {
+      name: '-o or --output-directory',
+      level: 'recommended',
+   }),
+   preventFlagBuilder('archive', /^-\w*o/, 'allowUnsafeOutputPath', {
+      name: '-o',
+      level: 'recommended',
+   }),
 
    preventFlagBuilder(null, '--template', 'allowUnsafeTemplateDir'),
    preventFlagBuilder(null, '--exec-path', 'allowUnsafeExec', pathTakingGlobal),
