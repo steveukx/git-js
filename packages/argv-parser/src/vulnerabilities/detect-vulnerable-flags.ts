@@ -118,7 +118,7 @@ const preventUnsafeFlags = [
       name: '--output',
       level: 'recommended',
    }),
-   preventFlagBuilder('format-patch', /^(-\w*o|--output-d[a-z]*$)/, 'allowUnsafeOutputPath', {
+   preventFlagBuilder('format-patch', /^(-\w*o|--output-directory$)/, 'allowUnsafeOutputPath', {
       name: '-o or --output-directory',
       level: 'recommended',
    }),

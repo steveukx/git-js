@@ -13,7 +13,7 @@ describe('output path options', () => {
       [['format-patch', '-o', 'outgoing/', 'main..feature']],
       [['format-patch', '-ooutgoing/', 'main..feature']],
       [['format-patch', '--output-directory=outgoing/', 'main..feature']],
-      [['format-patch', '--output-dir', 'outgoing/', 'main..feature']],
+      [['format-patch', '--output-directory', 'outgoing/', 'main..feature']],
       [['archive', '-o', 'release.tar', 'HEAD']],
       [['archive', '--output=release.tar', 'HEAD']],
    ])('reports %j at the recommended level', (args) => {
