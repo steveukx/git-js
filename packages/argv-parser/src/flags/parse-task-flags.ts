@@ -64,6 +64,8 @@ export function parseTaskFlags(
             flag.value = String(tokens[next]);
             flag.absorbedNext = true;
             next++;
+         } else if (isConfigShadow(token, flag, tokens[next])) {
+            flag.value = String(tokens[next]);
          }
          flags.push(flag);
       }
@@ -72,4 +74,25 @@ export function parseTaskFlags(
    }
 
    return { flags, positionals, pathspecs };
+}
+
+/**
+ * Whether `token` is a `-c` switch (one that doesn't take a value for this sub-command) followed by a
+ * `key=value` token. The next token isn't absorbed, so it stays where git puts it (a positional or another
+ * option), but it is also recorded as the value of the `-c` flag so it is reported as an inline config write
+ * and configuration checks still see it.
+ */
+function isConfigShadow(
+   token: { name: string; needsNext: boolean },
+   flag: Flag,
+   next: unknown
+): boolean {
+   return (
+      token.name === '-c' &&
+      !token.needsNext &&
+      flag.value === undefined &&
+      typeof next === 'string' &&
+      !next.startsWith('-') &&
+      next.includes('=')
+   );
 }
