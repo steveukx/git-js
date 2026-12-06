@@ -1,0 +1,22 @@
+name: Delete merged branch
+
+# Removes the head branch of a pull request once it has been merged.
+# Settings (excluded branches, whether to delete branches of PRs closed without merging)
+# are read from .github/delete-merged-branch-config.yml
+on:
+   pull_request:
+      types: [closed]
+
+permissions:
+   contents: write
+
+jobs:
+   delete-branch:
+      # branches on forks cannot be deleted from here
+      if: github.event.pull_request.head.repo.full_name == github.repository
+      runs-on: ubuntu-latest
+      steps:
+         - name: Delete branch
+           uses: SvanBoxel/delete-merged-branch@2b5b058e3db41a3328fd9a6a58fd4c2545a14353 # main, 2023-01-23
+           env:
+              GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
