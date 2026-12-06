@@ -24,7 +24,7 @@
     "prepublishOnly": "pnpm build:pkg"
   },
   "devDependencies": {
-    "vite": "^7.3.2",
+    "vite": "^7.3.7",
     "vitest": "^3.0.0"
   },
   "keywords": [
