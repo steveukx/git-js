@@ -307,6 +307,16 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
          }
       }
 
+      // each value is checked on its own in `valueToString`, but literal text between values can
+      // still join them into a remote helper transport (`${host}:${path}` with "fd" and ":0" is
+      // "fd::0"), a helper written entirely in the literal text is the application's own choice
+      const transport = TRANSPORT_HELPER.exec(token)?.[0];
+      if (transport && firstValueAt < transport.length) {
+         fail(
+            `interpolated value in ${describe(token)} would select a git remote helper transport`
+         );
+      }
+
       const configPrefix = /^(?:--config(?:-env)?=|-c(?=.))/.exec(token)?.[0];
       if (configPrefix && !afterDoubleDash) {
          const assignment = token.indexOf('=', configPrefix.length);

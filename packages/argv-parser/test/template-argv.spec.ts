@@ -106,6 +106,33 @@ describe('templateArgv', () => {
          }
       );
 
+      it.each([
+         ['host:path', () => argv`ls-remote ${'fd'}:${':0'}`],
+         ['scheme::address', () => argv`ls-remote ${'ext'}::${'sh -c id'}`],
+         ['partial scheme', () => argv`ls-remote e${'xt'}::sh`],
+         ['after "--"', () => argv`clone -- ${'fd'}:${':0'} /tmp/dir`],
+      ])('rejects values joined into a remote helper transport: %s', (_name, fn) => {
+         rejects(fn, 'remote helper transport');
+      });
+
+      it('permits a remote helper written in the literal text', () => {
+         expect(argv`ls-remote hg::https://example.com/${'repo'}`).toEqual([
+            'ls-remote',
+            'hg::https://example.com/repo',
+         ]);
+      });
+
+      it('permits joined values that do not select a remote helper', () => {
+         expect(argv`ls-remote ${'git@example.com'}:${'org/repo.git'}`).toEqual([
+            'ls-remote',
+            'git@example.com:org/repo.git',
+         ]);
+         expect(argv`ls-remote https://example.com/${'a'}::${'b'}`).toEqual([
+            'ls-remote',
+            'https://example.com/a::b',
+         ]);
+      });
+
       it('rejects control characters and non-string values', () => {
          rejects(() => argv`log ${'a\nb'}`, 'control characters');
          rejects(() => argv`log ${undefined}`, 'must be strings');

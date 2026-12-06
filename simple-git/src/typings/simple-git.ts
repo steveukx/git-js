@@ -70,7 +70,8 @@ export interface SimpleGitBase {
     *   which forward the arguments after `--` to `git fetch`
     * - configuration keys must be written literally, `-c user.name=${name}` is permitted,
     *   `-c ${setting}` is not
-    * - values selecting a remote helper transport (`ext::...`, `fd::...`) are always rejected
+    * - values selecting a remote helper transport (`ext::...`, `fd::...`) are always rejected, including
+    *   values joined into one by literal text (`${host}:${path}`), a helper written in the literal text is permitted
     * - wrap values with `remoteUrl()` or `refName()` for stricter validation
     *
     * ```typescript
