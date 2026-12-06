@@ -43,4 +43,32 @@ describe('git.cmd', () => {
       assertGitError(err, 'remote helper transport', TaskConfigurationError);
       expect(poc.pwned()).toBe(false);
    });
+
+   it('blocks the ext:: transport when literal text joins values into one', async () => {
+      const poc = await createAdvisoryContext();
+      const command = `:sh -c ${poc.touch.replace(/ /g, '% ')}% >&2`;
+
+      const err = await promiseError(
+         poc.git({ allowConfig: ['protocol.*'] })
+            .cmd`-c protocol.ext.allow=always ls-remote ${'ext'}:${command}`
+      );
+
+      assertGitError(err, 'remote helper transport', TaskConfigurationError);
+      expect(poc.pwned()).toBe(false);
+   });
+
+   it('permits "::" in commit messages, grep patterns and file names', async () => {
+      const poc = await createAdvisoryContext();
+      const source = await poc.source();
+      const git = poc.git({ baseDir: source });
+
+      await poc.context.file(['source', 'a::b.txt'], 'Parser::parse\n');
+      await git.cmd`add -- ${'a::b.txt'}`;
+      await git.cmd`commit --message=${'Parser::parse handles empty input'}`;
+
+      expect(await git.cmd`log -n ${1} --grep=${'Parser::parse'} --format=%s`).toBe(
+         'Parser::parse handles empty input\n'
+      );
+      expect(await git.cmd`grep -l ${'Parser::parse'}`).toBe('a::b.txt\n');
+   });
 });

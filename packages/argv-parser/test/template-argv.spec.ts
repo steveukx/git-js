@@ -133,6 +133,47 @@ describe('templateArgv', () => {
          ]);
       });
 
+      it.each([
+         ['clone --bare value', () => argv`clone --bare ${'fd::0'} /tmp/dir`],
+         ['clone pathspec', () => argv`clone ${pathspec('fd::0')} /tmp/dir`],
+         ['fetch', () => argv`fetch ${'ext::sh -c id'}`],
+         ['push', () => argv`push ${'fd::0'} main`],
+         ['remote add', () => argv`remote add origin ${'fd::0'}`],
+         ['remote set-url', () => argv`remote set-url origin ${'fd::0'}`],
+         ['submodule add', () => argv`submodule add ${'fd::0'} vendor`],
+         ['archive --remote=', () => argv`archive --remote=${'fd::0'} HEAD`],
+         ['config value', () => argv`config remote.origin.url ${'fd::0'}`],
+         ['global -c value', () => argv`-c remote.origin.url=${'fd::0'} fetch origin`],
+         ['unknown sub-command', () => argv`my-alias ${'fd::0'}`],
+      ])('rejects remote helper transports where git may read a repository: %s', (_name, fn) => {
+         rejects(fn, 'remote helper transport');
+      });
+
+      it.each([
+         [
+            'commit -m',
+            () => argv`commit -m ${'Parser::parse handles empty input'}`,
+            ['commit', '-m', 'Parser::parse handles empty input'],
+         ],
+         [
+            'commit --message=',
+            () => argv`commit --message=${'Parser::parse handles empty input'}`,
+            ['commit', '--message=Parser::parse handles empty input'],
+         ],
+         ['log --grep=', () => argv`log --grep=${'Foo::bar'}`, ['log', '--grep=Foo::bar']],
+         ['grep -e', () => argv`grep -e ${'std::vector'}`, ['grep', '-e', 'std::vector']],
+         ['grep', () => argv`grep ${'std::vector'}`, ['grep', 'std::vector']],
+         ['add -- file', () => argv`add -- ${'a::b.txt'}`, ['add', '--', 'a::b.txt']],
+         ['show rev:path', () => argv`show ${'HEAD'}:${':weird.txt'}`, ['show', 'HEAD::weird.txt']],
+         ['grep joined', () => argv`grep ${'std'}::${'vector'}`, ['grep', 'std::vector']],
+         ['tag -m', () => argv`tag -m ${'see Foo::bar'} v1`, ['tag', '-m', 'see Foo::bar', 'v1']],
+      ])(
+         'permits values with "::" for sub-commands that only work locally: %s',
+         (_name, fn, expected) => {
+            expect(fn()).toEqual(expected);
+         }
+      );
+
       it('rejects control characters and non-string values', () => {
          rejects(() => argv`log ${'a\nb'}`, 'control characters');
          rejects(() => argv`log ${undefined}`, 'must be strings');
