@@ -9,7 +9,8 @@ import { createAdvisoryContext } from './advisory-context';
  * without a `--` of their own, so a value after `--` (or a `pathspec()`, which is moved there) is read by
  * `git fetch` as an option.
  *
- * - GHSA-3phq-7cr4-mg4p `pull` with a `pathspec()` value
+ * - GHSA-3phq-7cr4-mg4p `pull` with a `pathspec()` value, and `subtree add` / `subtree pull`,
+ *   which run `git fetch <repository>` the same way
  * - GHSA-2ffh-5298-fm9p `git.cmd` pull with a value after `--` or a `pathspec()` value
  * - GHSA-85w6-hm3p-mh3g `git.cmd` `remote update` with a value after `--`
  */
@@ -86,6 +87,55 @@ describe('advisories: arguments forwarded to git fetch', () => {
 
          expect(String(err)).toContain('would be read as an option');
          expect(poc.pwned()).toBe(false);
+      });
+   });
+
+   describe('GHSA-3phq-7cr4-mg4p: subtree add / pull run git fetch with the repository argument', () => {
+      it.each([
+         [
+            'cmd subtree add --prefix -- value master',
+            (git: any, value: string) => git.cmd`subtree add --prefix=vendor -- ${value} master`,
+         ],
+         [
+            'cmd subtree add --prefix pathspec(value) pathspec(master)',
+            (git: any, value: string) =>
+               git.cmd`subtree add --prefix=vendor ${pathspec(value)} ${pathspec('master')}`,
+         ],
+         [
+            'cmd subtree pull --prefix pathspec(value) pathspec(master)',
+            (git: any, value: string) =>
+               git.cmd`subtree pull --prefix=vendor ${pathspec(value)} ${pathspec('master')}`,
+         ],
+      ])('blocks: %s', async (_name, run) => {
+         const { poc, value } = await setUp();
+
+         const err = await promiseError(run(poc.git(), value));
+
+         expect(err).toBeDefined();
+         expect(poc.pwned()).toBe(false);
+      });
+
+      it('blocks: raw subtree add with --upload-pack after "--"', async () => {
+         const { poc, value } = await setUp();
+
+         const err = await promiseError(
+            poc.git().raw(['subtree', 'add', '--prefix=vendor', '--', value, 'master'])
+         );
+
+         assertGitError(err, 'allowUnsafePack');
+         expect(poc.pwned()).toBe(false);
+      });
+
+      it('control: executes when allowUnsafePack is enabled', async () => {
+         const { poc, value } = await setUp();
+
+         await promiseError(
+            poc
+               .git({ unsafe: { allowUnsafePack: true } })
+               .raw(['subtree', 'add', '--prefix=vendor', '--', value, 'master'])
+         );
+
+         expect(poc.pwned()).toBe(true);
       });
    });
 

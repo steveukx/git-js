@@ -4,16 +4,28 @@ import { parseGlobalFlags } from './parse-global-flags';
 
 /**
  * Sub-commands that run `git fetch` with their remaining arguments appended without a `--`, so an
- * argument after `--` (or a `pathspec()` that is moved there) is read by `git fetch` as an option:
+ * argument after `--` (or a `pathspec()` that is moved there) is read by `git fetch` as an option.
+ * Each maps to the first positionals it applies to, or an empty set for every invocation of the task:
  *
  * - `git pull <remote> -- <args>` runs `git fetch <remote> <args>`
  * - `git remote update -- <args>` runs `git fetch ... <args>`
+ * - `git subtree add` / `git subtree pull` run `git fetch <args>`, so the `<repository>` argument
+ *   (and anything after it) is passed to `git fetch` positionally
  */
+const FORWARD_FETCHES: Record<string, ReadonlySet<string>> = {
+   pull: new Set(),
+   remote: new Set(['update']),
+   subtree: new Set(['add', 'pull']),
+};
+
 export function forwardsArgumentsToFetch(
    task: string | null | undefined,
    positionals: readonly string[]
 ): boolean {
-   return task === 'pull' || (task === 'remote' && positionals[0] === 'update');
+   const firstPositionals = task ? FORWARD_FETCHES[task] : undefined;
+   return (
+      !!firstPositionals && (firstPositionals.size === 0 || firstPositionals.has(positionals[0]))
+   );
 }
 
 /**
