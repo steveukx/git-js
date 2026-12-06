@@ -23,6 +23,15 @@ describe('templateArgv option boundaries', () => {
          ['remote update -- value', () => argv`remote update -- ${'--upload-pack=cmd'}`],
          ['remote update pathspec', () => argv`remote update ${pathspec('--prune')}`],
          ['pull -- joined value', () => argv`pull origin -- ${'--upload-pack'}=${'cmd'}`],
+         ['subtree add -- value', () => argv`subtree add --prefix=p -- ${'--upload-pack=cmd'} ref`],
+         [
+            'subtree add pathspec',
+            () => argv`subtree add --prefix=p ${pathspec('--upload-pack=cmd')} ${pathspec('ref')}`,
+         ],
+         [
+            'subtree pull pathspec',
+            () => argv`subtree pull --prefix=p ${pathspec('--upload-pack=cmd')} ${pathspec('ref')}`,
+         ],
       ])('rejects a value starting with "-": %s', (_name, fn) => {
          rejects(fn, 'would be read as an option');
       });
@@ -41,6 +50,23 @@ describe('templateArgv option boundaries', () => {
             'https://example.com/repo.git',
          ]);
          expect(argv`fetch origin -- ${'-x'}`).toEqual(['fetch', 'origin', '--', '-x']);
+      });
+
+      it('leaves subtree sub-commands that do not fetch unchanged', () => {
+         expect(argv`subtree split --prefix=p -- ${'-x'}`).toEqual([
+            'subtree',
+            'split',
+            '--prefix=p',
+            '--',
+            '-x',
+         ]);
+         expect(argv`subtree merge --prefix=p -- ${'-x'}`).toEqual([
+            'subtree',
+            'merge',
+            '--prefix=p',
+            '--',
+            '-x',
+         ]);
       });
    });
 

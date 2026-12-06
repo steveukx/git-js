@@ -66,8 +66,8 @@ export interface SimpleGitBase {
     * - a value can't start an argument with `-` unless it comes after a literal `--` or is
     *   wrapped with `pathspec()`, use `--option=${value}` for option values
     * - a literal `--` only ends the options when it can't be the value of the option before it
-    *   (as in `commit -m --`), and never for `pull` / `remote update`, which forward the
-    *   arguments after `--` to `git fetch`
+    *   (as in `commit -m --`), and never for `pull`, `remote update` or `subtree add` / `subtree pull`,
+    *   which forward the arguments after `--` to `git fetch`
     * - configuration keys must be written literally, `-c user.name=${name}` is permitted,
     *   `-c ${setting}` is not
     * - values selecting a remote helper transport (`ext::...`, `fd::...`) are always rejected
