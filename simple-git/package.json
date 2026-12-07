@@ -54,6 +54,9 @@
     "prev:prepublishOnly": "yarn build:pkg",
     "prev:test": "jest --coverage"
   },
+  "publishConfig": {
+    "provenance": true
+  },
   "publish": {
     "main": "dist/index.cjs",
     "module": "dist/index.mjs",
