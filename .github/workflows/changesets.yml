@@ -20,7 +20,7 @@ jobs:
            with:
               fetch-depth: 0
 
-         - uses: pnpm/setup@v2
+         - uses: pnpm/setup@v3
            with:
               runtime: node@24
               cache: true
