@@ -17,7 +17,7 @@ jobs:
             node-version: [20, 22, 24, 25, 26]
       steps:
          - uses: actions/checkout@v7
-         - uses: pnpm/setup@v2
+         - uses: pnpm/setup@v3
            with:
               runtime: node@${{ matrix.node-version }}
               cache: true
@@ -32,7 +32,7 @@ jobs:
       runs-on: windows-latest
       steps:
          - uses: actions/checkout@v7
-         - uses: pnpm/setup@v2
+         - uses: pnpm/setup@v3
            with:
               runtime: node@24
               cache: true
@@ -50,7 +50,7 @@ jobs:
             node-version: [ 22, 24, 26 ]
       steps:
          - uses: actions/checkout@v7
-         - uses: pnpm/setup@v2
+         - uses: pnpm/setup@v3
            with:
               runtime: node@${{ matrix.node-version }}
               cache: true
