@@ -1,5 +1,16 @@
 # Change History & Release Notes
 
+## 4.2.2
+
+### Patch Changes
+
+- ace2e96: `git subtree add` and `git subtree pull` run `git fetch` with their `<repository>` argument, in the
+  same way as `git pull` and `git remote update`. Values after `--`, and `pathspec()` values, that start
+  with `-` are now rejected for these sub-commands, and when passed through trusted inputs such as
+  `git.raw()` they are analysed by the unsafe actions checks as the options `git fetch` would read them as.
+- Updated dependencies [ace2e96]
+  - @simple-git/argv-parser@3.1.2
+
 ## 4.2.1
 
 ### Patch Changes
