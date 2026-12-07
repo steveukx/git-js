@@ -1,0 +1,13 @@
+diff --git a/dist/index.js b/dist/index.js
+index f7ddc0b923b7cc7c7ae2b8b86cc243502dbe875b..428dc985338a92ad0d53f8552931ff5052cbadb2 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -79,7 +79,7 @@ const formatters = {
+ 		],
+ 		async format(files, ctx) {
+ 			await packageManagerExecute(await ctx.getPackageManager(), [
+-				"@biomejs/biome",
++				"biome",
+ 				"format",
+ 				"--write",
+ 				"--no-errors-on-unmatched",
