@@ -5,4 +5,7 @@ packages:
 allowBuilds:
   esbuild: true
 
+patchedDependencies:
+  '@changesets/format@0.1.3': patches/@changesets__format@0.1.3.patch
+
 registry: https://registry.npmjs.org/

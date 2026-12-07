@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@changesets/format@0.1.3': e01073a3d70ba4462b6f7ac213944489731638cf25e1d355c32c5143206ff3a0
+
 importers:
 
   .:
@@ -1160,7 +1163,7 @@ snapshots:
   '@changesets/apply-release-plan@8.2.0':
     dependencies:
       '@changesets/config': 4.1.0
-      '@changesets/format': 0.1.3
+      '@changesets/format': 0.1.3(patch_hash=e01073a3d70ba4462b6f7ac213944489731638cf25e1d355c32c5143206ff3a0)
       '@changesets/git': 4.0.2
       '@changesets/should-skip-package': 1.0.1
       '@changesets/types': 7.1.0
@@ -1219,7 +1222,7 @@ snapshots:
 
   '@changesets/errors@1.0.0': {}
 
-  '@changesets/format@0.1.3':
+  '@changesets/format@0.1.3(patch_hash=e01073a3d70ba4462b6f7ac213944489731638cf25e1d355c32c5143206ff3a0)':
     dependencies:
       package-manager-detector: 1.10.0
       tinyexec: 1.5.0
@@ -1266,7 +1269,7 @@ snapshots:
 
   '@changesets/write@1.1.0':
     dependencies:
-      '@changesets/format': 0.1.3
+      '@changesets/format': 0.1.3(patch_hash=e01073a3d70ba4462b6f7ac213944489731638cf25e1d355c32c5143206ff3a0)
       '@changesets/types': 7.1.0
       human-id: 4.2.2
       yaml: 2.9.1
