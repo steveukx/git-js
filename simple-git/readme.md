@@ -380,7 +380,7 @@ arguments `git.cmd` builds are still checked by the [unsafe actions](https://git
 
 ## git init
 
--  `.init(bare , [options])` initialize a repository using the boolean `bare` parameter to intialise a bare repository.
+-  `.init(bare , [options])` initialize a repository using the boolean `bare` parameter to initialise a bare repository.
    Any number of other arguments supported by [git init](https://git-scm.com/docs/git-init) can be supplied as an
    [options](#how-to-specify-options) object/array.
 
