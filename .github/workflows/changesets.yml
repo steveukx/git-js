@@ -31,5 +31,3 @@ jobs:
            with:
               publish-script: pnpm changeset publish
               github-token: ${{ secrets.GITHUB_TOKEN }}
-           env:
-              NPM_CONFIG_PROVENANCE: true
