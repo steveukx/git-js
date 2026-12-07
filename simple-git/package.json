@@ -27,7 +27,7 @@
     "@types/node": "^24.0.10",
     "tsc-alias": "^1.8.16",
     "typescript": "^5",
-    "vite": "^7.0.2",
+    "vite": "^7.3.7",
     "vitest": "^3"
   },
   "keywords": [
