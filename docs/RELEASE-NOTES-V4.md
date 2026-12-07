@@ -65,7 +65,7 @@ simpleGit().raw('init'); // git child process now sees only FOO
 
 simpleGit({
    // explicitly allow the named environment variable so it can pass through.   
-   allowEnvoronment: ['GIT_TEMPLATE_DIR'],
+   allowEnvironment: ['GIT_TEMPLATE_DIR'],
    // and enable the use of an unsafe behaviour 
    unsafe: { allowUnsafeTemplateDir: true },
 })
