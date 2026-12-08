@@ -1,9 +1,18 @@
-import type { SimpleGit } from 'src/typings';
+import { promiseError } from '@kwsites/promise-result';
+import type { MergeResult, SimpleGit } from 'src/typings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { GitResponseError } from '../../src/lib/errors/git-response-error';
 import { parsePullResult } from '../../src/lib/parsers/parse-pull';
 import { PullSummary } from '../../src/lib/responses/PullSummary';
-import { assertExecutedCommands, closeWithSuccess, like, newSimpleGit } from './__fixtures__';
+import {
+   assertExecutedCommands,
+   closeWithError,
+   closeWithSuccess,
+   like,
+   newSimpleGit,
+   writeToStdOut,
+} from './__fixtures__';
 
 describe('pull', () => {
    let git: SimpleGit;
@@ -121,6 +130,41 @@ From git.kellpro.net:apps/templates
                },
             })
          );
+      });
+   });
+
+   describe('errors', () => {
+      it('rejects with merge detail when the pull has merge conflicts', async () => {
+         const pull = promiseError<GitResponseError<MergeResult>>(git.pull('origin', 'main'));
+         await writeToStdOut(
+            [
+               'Auto-merging aaa.txt',
+               'CONFLICT (content): Merge conflict in aaa.txt',
+               'Automatic merge failed; fix conflicts and then commit the result.',
+            ].join('\n')
+         );
+         await closeWithError('');
+
+         const err = await pull;
+         expect(err).toBeInstanceOf(GitResponseError);
+         expect(err?.message).toBe('CONFLICTS: aaa.txt:content');
+         expect(err?.git).toEqual(
+            like({
+               failed: true,
+               merges: ['aaa.txt'],
+               conflicts: [{ reason: 'content', file: 'aaa.txt' }],
+               result: 'fix conflicts and then commit the result.',
+            })
+         );
+      });
+
+      it('rejects with the original error when the failure is not recognised', async () => {
+         const pull = promiseError(git.pull());
+         await closeWithError('something else');
+
+         const err = await pull;
+         expect(err).not.toBeInstanceOf(GitResponseError);
+         expect(err?.message).toBe('something else');
       });
    });
 

@@ -9,9 +9,9 @@ import {
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { GitResponseError } from '../../src/lib/errors/git-response-error';
-import type { PullFailedResult } from '../../src/typings';
+import type { MergeResult, PullFailedResult } from '../../src/typings';
 
-describe('pull --ff-only', () => {
+describe('pull failures', () => {
    let context: SimpleGitTestContext;
 
    beforeEach(async () => (context = await createTestContext()));
@@ -91,6 +91,22 @@ describe('pull --ff-only', () => {
                remote: expect.any(String),
             },
             message: String(err?.git),
+         })
+      );
+   });
+
+   it('includes the merge conflicts when a merging pull fails', async () => {
+      await givenLocalFileChanged();
+      await givenRemoteFileChanged();
+
+      const git = newSimpleGit(context.path('local'));
+      const err = await promiseError<GitResponseError<MergeResult>>(git.pull(['--no-rebase']));
+
+      expect(err?.message).toBe('CONFLICTS: file:content');
+      expect(err?.git).toEqual(
+         like({
+            failed: true,
+            conflicts: [like({ reason: 'content', file: 'file' })],
          })
       );
    });

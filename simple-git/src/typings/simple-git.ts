@@ -723,6 +723,8 @@ export interface SimpleGit extends SimpleGitBase {
    /**
     * Fetch from and integrate with another repository or a local branch. In the case that the `git pull` fails with a
     * recognised fatal error, the exception thrown by this function will be a `GitResponseError<PullFailedResult>`.
+    * When the merge phase of the pull fails with conflicts, the exception will be a `GitResponseError<MergeResult>`
+    * with the same detail as `git.merge`.
     */
    pull(
       remote?: string,
