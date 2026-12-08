@@ -1,5 +1,10 @@
 import { pathspec } from '@simple-git/args-pathspec';
-import { createTestContext, newSimpleGit, type SimpleGitTestContext } from '@simple-git/test-utils';
+import {
+   createTestContext,
+   newSimpleGit,
+   type SimpleGitTestContext,
+   setUpInit,
+} from '@simple-git/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { grepQueryBuilder } from '../..';
@@ -106,6 +111,33 @@ describe('grep', () => {
          paths: new Set(['foo/bar.txt']),
          results: {
             'foo/bar.txt': [{ line: 4, path: 'foo/bar.txt', preview: ' foo/bar' }],
+         },
+      });
+   });
+
+   it('searches another branch without checking it out', async () => {
+      const git = newSimpleGit(context.root);
+      await setUpInit({ git });
+      await git.commit('first');
+      await git.checkoutLocalBranch('other');
+      await context.file(['foo', 'other.txt'], 'only on the other branch');
+      await git.add('foo/other.txt').commit('other');
+      await git.checkout('-');
+
+      const query = grepQueryBuilder('other branch').tree('other');
+      const result = await git.grep(query, [pathspec('foo')]);
+
+      expect(result).toEqual({
+         paths: new Set(['foo/other.txt']),
+         results: {
+            'foo/other.txt': [
+               {
+                  line: 1,
+                  path: 'foo/other.txt',
+                  preview: 'only on the other branch',
+                  tree: 'other',
+               },
+            ],
          },
       });
    });

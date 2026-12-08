@@ -203,6 +203,8 @@ export interface GrepResult {
          line: number;
          path: string;
          preview: string;
+         /** The tree (eg: branch, tag or commit) the match was found in, when searching with `grepQueryBuilder().tree()` */
+         tree?: string;
       }>
    >;
 }
