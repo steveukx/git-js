@@ -98,7 +98,13 @@ describe('grep', () => {
          });
       });
 
-      it.each(['', '--output=foo'])('rejects invalid tree "%s"', async (tree) => {
+      it.each([
+         '',
+         '--output=foo',
+         '-Otouch pwned',
+         '-iOtouch pwned',
+         '--open-files-in-pager=touch pwned',
+      ])('rejects invalid tree "%s"', async (tree) => {
          const result = await promiseError(newSimpleGit().grep(grepQueryBuilder('a').tree(tree)));
          assertGitError(result, `git.grep: invalid tree "${tree}"`, TaskConfigurationError);
       });

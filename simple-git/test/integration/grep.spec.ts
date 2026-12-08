@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+
+import { promiseError } from '@kwsites/promise-result';
 import { pathspec } from '@simple-git/args-pathspec';
 import {
    createTestContext,
@@ -140,6 +143,21 @@ describe('grep', () => {
             ],
          },
       });
+   });
+
+   it.each([
+      ['-O', (marker: string) => `-Otouch ${marker}`],
+      ['--open-files-in-pager', (marker: string) => `--open-files-in-pager=touch ${marker}`],
+   ])('does not run a pager command given as a tree with %s', async (_flag, tree) => {
+      const git = newSimpleGit(context.root);
+      await setUpInit({ git });
+      await git.commit('first');
+      const marker = context.path('pwned');
+
+      const err = await promiseError(git.grep(grepQueryBuilder('foo').tree(tree(marker))));
+
+      expect(err?.message).toMatch('git.grep: invalid tree');
+      expect(existsSync(marker)).toBe(false);
    });
 });
 
