@@ -1,5 +1,6 @@
 import type { PullResult } from '../../typings';
 import { GitResponseError } from '../errors/git-response-error';
+import { parseMergeResult } from '../parsers/parse-merge';
 import { parsePullErrorResult, parsePullResult } from '../parsers/parse-pull';
 import type { Maybe, StringTask } from '../types';
 import { bufferToString } from '../utils';
@@ -21,12 +22,17 @@ export function pullTask(
          return parsePullResult(stdOut, stdErr);
       },
       onError(result, _error, _done, fail) {
-         const pullError = parsePullErrorResult(
-            bufferToString(result.stdOut),
-            bufferToString(result.stdErr)
-         );
+         const stdOut = bufferToString(result.stdOut);
+         const stdErr = bufferToString(result.stdErr);
+
+         const pullError = parsePullErrorResult(stdOut, stdErr);
          if (pullError) {
             return fail(new GitResponseError(pullError));
+         }
+
+         const merge = parseMergeResult(stdOut, stdErr);
+         if (merge.failed) {
+            return fail(new GitResponseError(merge));
          }
 
          fail(_error);

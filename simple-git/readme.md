@@ -439,6 +439,9 @@ arguments `git.cmd` builds are still checked by the [unsafe actions](https://git
 -  `.pull(remote, branch, [options])` pulls all updates from the specified remote branch (eg 'origin'/'master') along
    with any custom [options](#how-to-specify-options) object/array
 
+When the merge phase of a pull fails with conflicts, the returned promise rejects with a `GitResponseError` whose `git`
+property is a `MergeResult` with the same conflict detail as [`git.merge`](#git-merge).
+
 ## git push
 
 -  `.push([options])` pushes to a named remote/branch using any supported [options](#how-to-specify-options)
