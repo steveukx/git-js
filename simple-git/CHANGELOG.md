@@ -1,5 +1,33 @@
 # Change History & Release Notes
 
+## 4.3.0
+
+### Minor Changes
+
+- d301905: `grepQueryBuilder().tree(...)` searches a branch, tag or commit without checking it out. The trees are placed after
+  the search terms, and each match in the result has the `tree` it was found in, with the `<tree>:` prefix removed from
+  its `path`.
+- dc1e24f: `git.pull` now rejects with a `GitResponseError<MergeResult>` when the merge phase of the pull fails with conflicts,
+  giving the same conflict detail that `git.merge` provides.
+
+### Patch Changes
+
+- 5cf504f: `git.cmd` now checks for remote helper transports (`ext::...`, `fd::...`) where `git` may read a value as a
+  repository, and only there:
+  
+  - Values that literal text joins into a transport are rejected, for example ``git.cmd`ls-remote ${host}:${path}` ``
+    with `host = 'fd'` and `path = ':0'`. Each value was already checked on its own.
+  - Sub-commands that only work with the local repository (`commit`, `log`, `grep`, `show`, `add`, `tag` and others)
+    now accept values containing `::`, so a commit message, grep pattern or file name such as `Parser::parse` no
+    longer needs `git.raw()`. Sub-commands that can read a repository (`clone`, `fetch`, `push`, `remote`,
+    `submodule`, `config`, ...), global options, and any sub-command not known to be local are still checked.
+  
+  A remote helper written entirely in the template's literal text is still permitted.
+  
+  Thanks to @0xE2E for reporting this.
+- Updated dependencies [5cf504f]
+  - @simple-git/argv-parser@3.1.3
+
 ## 4.2.2
 
 ### Patch Changes
