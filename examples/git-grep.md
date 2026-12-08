@@ -36,5 +36,33 @@ import { simpleGit } from 'simple-git';
 console.log(await simpleGit().grep('search-term', ['-e', 'another search term']));
 ```
 
+To limit the search to a set of paths, wrap them with `pathspec` - they are always placed after all other arguments:
+
+```typescript
+import { simpleGit, grepQueryBuilder, pathspec } from 'simple-git';
+
+// git grep -e components -e utils -- '*.tsx'
+console.log(
+    await simpleGit().grep(grepQueryBuilder('components', 'utils'), [pathspec('*.tsx')])
+);
+```
+
+To search a branch, tag or commit without checking it out, add it to the query with `tree` (the name used for these
+arguments in the [git grep](https://git-scm.com/docs/git-grep) documentation). The trees are always placed after the
+search terms. Each match then includes the `tree` it was found in, and its `path` is relative to that tree:
+
+```typescript
+import { simpleGit, grepQueryBuilder, pathspec } from 'simple-git';
+
+// git grep -e components -e utils origin/main -- '*.tsx'
+const result = await simpleGit().grep(
+    grepQueryBuilder('components', 'utils').tree('origin/main'),
+    [pathspec('*.tsx')]
+);
+
+// { line: 1, path: 'src/app.tsx', preview: '...', tree: 'origin/main' }
+console.log(result.results['src/app.tsx']);
+```
+
 `git.grep` will include previews around the matched term in the resulting data, to disable this use options such as `-l` to only show the file name or `-c` to show the number of instances of a match in the file rather than the text that was matched.
 

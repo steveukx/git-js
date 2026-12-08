@@ -1,5 +1,13 @@
+import { existsSync } from 'node:fs';
+
+import { promiseError } from '@kwsites/promise-result';
 import { pathspec } from '@simple-git/args-pathspec';
-import { createTestContext, newSimpleGit, type SimpleGitTestContext } from '@simple-git/test-utils';
+import {
+   createTestContext,
+   newSimpleGit,
+   type SimpleGitTestContext,
+   setUpInit,
+} from '@simple-git/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { grepQueryBuilder } from '../..';
@@ -108,6 +116,48 @@ describe('grep', () => {
             'foo/bar.txt': [{ line: 4, path: 'foo/bar.txt', preview: ' foo/bar' }],
          },
       });
+   });
+
+   it('searches another branch without checking it out', async () => {
+      const git = newSimpleGit(context.root);
+      await setUpInit({ git });
+      await git.commit('first');
+      await git.checkoutLocalBranch('other');
+      await context.file(['foo', 'other.txt'], 'only on the other branch');
+      await git.add('foo/other.txt').commit('other');
+      await git.checkout('-');
+
+      const query = grepQueryBuilder('other branch').tree('other');
+      const result = await git.grep(query, [pathspec('foo')]);
+
+      expect(result).toEqual({
+         paths: new Set(['foo/other.txt']),
+         results: {
+            'foo/other.txt': [
+               {
+                  line: 1,
+                  path: 'foo/other.txt',
+                  preview: 'only on the other branch',
+                  tree: 'other',
+               },
+            ],
+         },
+      });
+   });
+
+   it.each([
+      ['-O', (marker: string) => `-Otouch ${marker}`],
+      ['--open-files-in-pager', (marker: string) => `--open-files-in-pager=touch ${marker}`],
+   ])('does not run a pager command given as a tree with %s', async (_flag, tree) => {
+      const git = newSimpleGit(context.root);
+      await setUpInit({ git });
+      await git.commit('first');
+      const marker = context.path('pwned');
+
+      const err = await promiseError(git.grep(grepQueryBuilder('foo').tree(tree(marker))));
+
+      expect(err?.message).toMatch('git.grep: invalid tree');
+      expect(existsSync(marker)).toBe(false);
    });
 });
 

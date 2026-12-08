@@ -370,6 +370,7 @@ arguments `git.cmd` builds are still checked by the [unsafe actions](https://git
 
 -  `.grep(searchTerm)` searches for a single search term across all files in the working tree, optionally passing a standard [options](#how-to-specify-options) object of additional arguments
 -  `.grep(grepQueryBuilder(...))` use the `grepQueryBuilder` to create a complex query to search for, optionally passing a standard [options](#how-to-specify-options) object of additional arguments
+-  `.grep(grepQueryBuilder(...).tree(...))` searches a branch, tag or commit instead of the working tree, without checking it out
 
 ## git interpret-trailers
 

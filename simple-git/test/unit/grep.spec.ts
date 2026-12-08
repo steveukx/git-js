@@ -37,6 +37,77 @@ describe('grep', () => {
             ')',
          ]);
       });
+
+      it('places trees after all search terms', () => {
+         const query = grepQueryBuilder('a').tree('main', 'v1.0').and('b');
+
+         expect(Array.from(query)).toEqual([
+            '-e',
+            'a',
+            '--and',
+            '(',
+            '-e',
+            'b',
+            ')',
+            'main',
+            'v1.0',
+         ]);
+      });
+   });
+
+   describe('trees', () => {
+      it('runs trees after the search terms and before any pathspec', async () => {
+         const queue = newSimpleGit().grep(grepQueryBuilder('a').tree('origin/main'), [
+            pathspec('*.ts'),
+         ]);
+         await closeWithSuccess(`origin/main:src/a.ts${NULL}2${NULL}a content`);
+
+         assertExecutedCommands(
+            'grep',
+            '--null',
+            '-n',
+            '--full-name',
+            '-e',
+            'a',
+            'origin/main',
+            '--',
+            '*.ts'
+         );
+         expect(await queue).toEqual({
+            paths: new Set(['src/a.ts']),
+            results: {
+               'src/a.ts': [
+                  { line: 2, path: 'src/a.ts', preview: 'a content', tree: 'origin/main' },
+               ],
+            },
+         });
+      });
+
+      it('groups the same path found in multiple trees', async () => {
+         const queue = newSimpleGit().grep(grepQueryBuilder('a').tree('main', 'main:src'));
+         await closeWithSuccess(
+            [`main:src/a.ts${NULL}1${NULL}a`, `main:src:a.ts${NULL}1${NULL}a`].join('\n')
+         );
+
+         expect(await queue).toEqual({
+            paths: new Set(['src/a.ts', 'a.ts']),
+            results: {
+               'src/a.ts': [{ line: 1, path: 'src/a.ts', preview: 'a', tree: 'main' }],
+               'a.ts': [{ line: 1, path: 'a.ts', preview: 'a', tree: 'main:src' }],
+            },
+         });
+      });
+
+      it.each([
+         '',
+         '--output=foo',
+         '-Otouch pwned',
+         '-iOtouch pwned',
+         '--open-files-in-pager=touch pwned',
+      ])('rejects invalid tree "%s"', async (tree) => {
+         const result = await promiseError(newSimpleGit().grep(grepQueryBuilder('a').tree(tree)));
+         assertGitError(result, `git.grep: invalid tree "${tree}"`, TaskConfigurationError);
+      });
    });
 
    describe('usage', () => {
