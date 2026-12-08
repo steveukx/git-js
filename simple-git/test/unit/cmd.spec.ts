@@ -145,6 +145,13 @@ describe('git.cmd', () => {
          );
       });
 
+      it('rejects values joined into a remote helper transport', async () => {
+         await expectRejected(
+            newSimpleGit().cmd`ls-remote ${'fd'}:${':0'}`,
+            'remote helper transport'
+         );
+      });
+
       it('rejects values selecting the sub-command', async () => {
          await expectRejected(
             newSimpleGit().cmd`${'daemon'} --export-all`,

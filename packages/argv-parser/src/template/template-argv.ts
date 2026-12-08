@@ -19,6 +19,92 @@ interface TokenPart {
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 const TRANSPORT_HELPER = /^[a-z][a-z0-9+.-]*::/i;
 
+/**
+ * Sub-commands that only work with the local repository, git never reads their arguments as the
+ * address of a repository so a value like `Parser::parse` (in a commit message, a grep pattern or a
+ * file name) can't select a remote helper transport. Every other sub-command, and the global options
+ * before the sub-command (where `-c remote.<name>.url=${value}` is written), are checked.
+ */
+const LOCAL_TASKS = new Set([
+   'add',
+   'am',
+   'annotate',
+   'apply',
+   'bisect',
+   'blame',
+   'branch',
+   'cat-file',
+   'check-attr',
+   'check-ignore',
+   'checkout',
+   'cherry',
+   'cherry-pick',
+   'clean',
+   'commit',
+   'commit-tree',
+   'count-objects',
+   'describe',
+   'diff',
+   'diff-files',
+   'diff-index',
+   'diff-tree',
+   'difftool',
+   'for-each-ref',
+   'format-patch',
+   'fsck',
+   'gc',
+   'grep',
+   'hash-object',
+   'init',
+   'interpret-trailers',
+   'log',
+   'ls-files',
+   'ls-tree',
+   'merge',
+   'merge-base',
+   'mktree',
+   'mv',
+   'name-rev',
+   'notes',
+   'range-diff',
+   'rebase',
+   'reflog',
+   'replace',
+   'reset',
+   'restore',
+   'rev-list',
+   'rev-parse',
+   'revert',
+   'rm',
+   'shortlog',
+   'show',
+   'show-ref',
+   'sparse-checkout',
+   'stash',
+   'status',
+   'switch',
+   'symbolic-ref',
+   'tag',
+   'update-index',
+   'update-ref',
+   'verify-commit',
+   'verify-tag',
+   'whatchanged',
+   'worktree',
+   'write-tree',
+]);
+
+/** Whether git may read an argument of `task` (or a global option when there is no task yet) as a repository. */
+function mayNameRepository(task: string | undefined): boolean {
+   return task === undefined || !LOCAL_TASKS.has(task);
+}
+
+function rejectTransport(text: string) {
+   if (TRANSPORT_HELPER.test(text)) {
+      fail(`interpolated value ${describe(text)} would select a git remote helper transport`);
+   }
+}
+
 const CONFIG_FLAGS = new Set(['-c', '--config', '--config-env']);
 
 /** Global options that consume the next token as their value. */
@@ -100,10 +186,6 @@ function valueToString(value: unknown): string {
       fail(`interpolated value ${describe(text)} contains control characters`);
    }
 
-   if (TRANSPORT_HELPER.test(text)) {
-      fail(`interpolated value ${describe(text)} would select a git remote helper transport`);
-   }
-
    return text;
 }
 
@@ -148,7 +230,8 @@ function tokenise(strings: TemplateStringsArray, values: readonly unknown[]): To
  * - the git sub-command must be written literally
  * - a value can't start an argument with `-` unless it follows a literal `--` or is a pathspec
  * - configuration keys must be written literally (`-c key=${value}`, not `-c ${setting}`)
- * - values selecting a remote helper transport (`ext::...`) are always rejected
+ * - values selecting a remote helper transport (`ext::...`), alone or joined by literal text, are
+ *   rejected wherever git may read them as a repository (any sub-command other than `LOCAL_TASKS`)
  *
  * Throws a `GitTemplateError` when any rule is broken. Pathspec values are returned as-is so
  * the caller can move them after `--`.
@@ -244,10 +327,16 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
                      : `pathspec value ${describe(value)} would be read as an option, an earlier "--" is the value of an option rather than the end of the options`
                );
             }
+            if (mayNameRepository(task)) {
+               toPaths(value).forEach(rejectTransport);
+            }
             argv.push(value);
          } else {
             for (const item of Array.isArray(value) ? value : [value]) {
                const text = valueToString(item);
+               if (mayNameRepository(task)) {
+                  rejectTransport(text);
+               }
                if (text.startsWith('-') && !afterDoubleDash) {
                   fail(
                      doubleDashIsOptionValue
@@ -279,7 +368,11 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
             if (firstValueAt < 0) {
                firstValueAt = token.length;
             }
-            token += valueToString(part.value);
+            const text = valueToString(part.value);
+            if (mayNameRepository(task)) {
+               rejectTransport(text);
+            }
+            token += text;
          } else {
             token += part.text;
          }
@@ -305,6 +398,16 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
                `configuration keys must be written literally, use "-c some.key=\${value}" rather than "-c \${value}"`
             );
          }
+      }
+
+      // each value is checked on its own above, but literal text between values can still join them
+      // into a remote helper transport (`${host}:${path}` with "fd" and ":0" is "fd::0"), a helper
+      // written entirely in the literal text is the application's own choice
+      const transport = mayNameRepository(task) ? TRANSPORT_HELPER.exec(token)?.[0] : undefined;
+      if (transport && firstValueAt < transport.length) {
+         fail(
+            `interpolated value in ${describe(token)} would select a git remote helper transport`
+         );
       }
 
       const configPrefix = /^(?:--config(?:-env)?=|-c(?=.))/.exec(token)?.[0];

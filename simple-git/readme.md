@@ -309,7 +309,11 @@ Note: as of version 3.33.0, `repoPath` and `localPath` are passed to `git` as "p
      `subtree add` / `subtree pull`, which pass the arguments after `--` to `git fetch`. Values starting
      with `-` are rejected in both cases.
    - configuration keys must be written literally: `-c user.name=${name}` is allowed, `-c ${setting}` isn't
-   - values that select a remote helper transport (`ext::...`, `fd::...`) are always rejected
+   - values that select a remote helper transport (`ext::...`, `fd::...`) are rejected wherever `git` may read
+     them as a repository, including when literal text joins values into one (`${host}:${path}` with `fd` and
+     `:0`). Sub-commands that only work with the local repository (`commit`, `log`, `grep`, `show`, `add`, ...)
+     accept values containing `::`, such as a commit message about `Parser::parse`. A helper written in the
+     literal text itself is permitted.
 
 - `remoteUrl(url, { protocols })` wraps a value that must be a repository url using `https`, `http`, `ssh`,
   `git` or `file` (or a scp-like `user@host:path` / local path), optionally restricted to the named `protocols`.
