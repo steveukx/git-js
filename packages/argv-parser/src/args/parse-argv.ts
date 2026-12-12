@@ -5,12 +5,15 @@ import { parseTaskFlags } from '../flags/parse-task-flags';
 import type { Vulnerability } from '../vulnerabilities/vulnerability.types';
 import { vulnerabilityAnalysis } from '../vulnerabilities/vulnerability-analysis';
 import type { ParsedArgv, ParsedFlag } from './parse-argv.types';
+import { suffixPaths } from './suffix-paths';
 
 /**
  * Parse the tokens that would be forwarded to a `git` child-process and
- * return a structured summary of what the invocation does.
+ * return a structured summary of what the invocation does. `pathspec()` values are analysed in the
+ * position `git` receives them, after the `--`.
  */
-export function parseArgv(...tokens: readonly unknown[]): ParsedArgv {
+export function parseArgv(...args: readonly unknown[]): ParsedArgv {
+   const tokens = suffixPaths(args);
    const { flags, taskIndex } = parseGlobalFlags(tokens);
 
    const task = taskIndex < tokens.length ? String(tokens[taskIndex]).toLowerCase() : null;

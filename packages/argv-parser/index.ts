@@ -6,6 +6,7 @@ export type {
    ParsedArgv,
    ParsedFlag,
 } from './src/args/parse-argv.types';
+export { suffixPaths } from './src/args/suffix-paths';
 export {
    configKeyMatcher,
    isSafeConfigKey,

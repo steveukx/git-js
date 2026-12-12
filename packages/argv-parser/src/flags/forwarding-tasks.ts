@@ -1,5 +1,4 @@
-import { isPathSpec } from '@simple-git/args-pathspec';
-
+import { suffixPaths } from '../args/suffix-paths';
 import { parseGlobalFlags } from './parse-global-flags';
 
 /**
@@ -32,16 +31,18 @@ export function forwardsArgumentsToFetch(
  * Whether the `git` command built from `tokens` forwards the arguments after `--` to `git fetch`,
  * where any that start with `-` are read as options.
  */
-export function forwardsPathsAsOptions(...tokens: readonly unknown[]): boolean {
+export function forwardsPathsAsOptions(...args: readonly unknown[]): boolean {
+   const tokens = suffixPaths(args);
    const { taskIndex } = parseGlobalFlags(tokens);
    if (taskIndex >= tokens.length) {
       return false;
    }
 
    const task = String(tokens[taskIndex]).toLowerCase();
+   const end = tokens.indexOf('--', taskIndex + 1);
    const firstPositional = tokens
-      .slice(taskIndex + 1)
-      .find((token) => !isPathSpec(token) && !String(token).startsWith('-'));
+      .slice(taskIndex + 1, end < 0 ? undefined : end)
+      .find((token) => !token.startsWith('-'));
 
    return forwardsArgumentsToFetch(
       task,
