@@ -125,6 +125,39 @@ const GLOBAL_VALUE_FLAGS = new Set([
    ...[...GLOBAL.long].map((stem) => `--${stem}`),
 ]);
 
+export interface TemplateArgvOptions {
+   /** Rejects arrays before a literal `--` and empty values, see `templateArgv` */
+   strict?: boolean;
+}
+
+function isEmptyValue(value: unknown) {
+   return value === '' || (value instanceof TemplateValue && value.value === '');
+}
+
+function rejectStrictValues(parts: TokenPart[], afterDoubleDash: boolean) {
+   for (const part of parts) {
+      if (!('value' in part) || isPathSpec(part.value)) {
+         continue;
+      }
+
+      const { value } = part;
+      if (Array.isArray(value)) {
+         if (!afterDoubleDash) {
+            fail(
+               `arrays can only be interpolated after a literal "--" in strict mode, list each argument in the template or use git.raw`
+            );
+         }
+         if (!value.length || value.some(isEmptyValue)) {
+            fail(
+               `empty values can't be interpolated in strict mode, received ${JSON.stringify(value)}`
+            );
+         }
+      } else if (isEmptyValue(value)) {
+         fail(`empty values can't be interpolated in strict mode`);
+      }
+   }
+}
+
 function fail(message: string): never {
    throw new GitTemplateError(message);
 }
@@ -219,10 +252,19 @@ function tokenise(strings: TemplateStringsArray, values: readonly unknown[]): To
  * - values selecting a remote helper transport (`ext::...`), alone or joined by literal text, are
  *   rejected wherever git may read them as a repository (any sub-command other than `LOCAL_TASKS`)
  *
+ * With `strict`, the number and position of the arguments must match the template:
+ *
+ * - arrays can only be interpolated after a literal `--` that ends the options
+ * - empty values are rejected: an empty string, an empty array or an array containing an empty string
+ *
  * Throws a `GitTemplateError` when any rule is broken. Pathspec values are returned as-is so
  * the caller can move them after `--`.
  */
-export function templateArgv(strings: TemplateStringsArray, values: readonly unknown[]): string[] {
+export function templateArgv(
+   strings: TemplateStringsArray,
+   values: readonly unknown[],
+   { strict = false }: TemplateArgvOptions = {}
+): string[] {
    if (!isTemplateStringsArray(strings)) {
       fail(`must be used as a tagged template literal`);
    }
@@ -281,6 +323,10 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
          fail(
             `interpolated values can't be used with "git for-each-repo", write the command literally`
          );
+      }
+
+      if (strict) {
+         rejectStrictValues(parts, afterDoubleDash);
       }
 
       const startsWithLiteral = !('value' in parts[0]);
