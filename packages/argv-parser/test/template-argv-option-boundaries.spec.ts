@@ -159,3 +159,55 @@ describe('pathspec() values are moved after the "--"', () => {
       ]);
    });
 });
+
+describe('an option written after another option', () => {
+   it.each([
+      ['short after long', () => argv`fetch --prune -o -- ${'--upload-pack=cmd'}`],
+      ['short after long switch', () => argv`commit --amend -m -- ${'--no-verify'}`],
+      ['long after long', () => argv`commit --amend --message -- ${'--no-verify'}`],
+      ['after an empty array', () => argv`fetch -o ${[]} -- ${'--upload-pack=cmd'}`],
+   ])('may take the "--" as its value: %s', (_name, fn) => {
+      rejects(fn, 'the earlier "--" is the value of an option');
+   });
+
+   it('is not taken as a value when the option before it has one', () => {
+      expect(argv`commit --message=msg -- ${'-file'}`).toEqual([
+         'commit',
+         '--message=msg',
+         '--',
+         '-file',
+      ]);
+   });
+});
+
+describe('sub-command words written after an option', () => {
+   it.each([
+      ['remote --verbose update', () => argv`remote --verbose update -- ${'--upload-pack=cmd'}`],
+      ['remote -v update', () => argv`remote -v update -- ${'--upload-pack=cmd'}`],
+      [
+         'subtree --squash -P vendor add',
+         () => argv`subtree --squash -P vendor add -- ${'--upload-pack=cmd'} main`,
+      ],
+      ['subtree -P vendor pull', () => argv`subtree -P vendor pull -- ${'--upload-pack=cmd'} main`],
+   ])('forward to git fetch: %s', (_name, fn) => {
+      rejects(fn, 'passes the arguments after "--" to "git fetch"');
+   });
+
+   it.each([
+      [['remote', '--verbose', 'update'], true],
+      [['subtree', '--squash', '-P', 'vendor', 'add'], true],
+      [['subtree', '-P', 'vendor', 'pull', 'origin'], true],
+      [['subtree', '-P', 'vendor', 'split'], false],
+      [['remote', 'add', 'origin', 'url', '--', 'update'], false],
+   ])('forwardsPathsAsOptions(%j) is %s', (args, expected) => {
+      expect(forwardsPathsAsOptions(...args)).toBe(expected);
+   });
+
+   it.each([
+      [['remote', '--verbose', 'update', '--', '--upload-pack=cmd']],
+      [['subtree', '-P', 'vendor', 'add', '--', '--upload-pack=cmd', 'main']],
+      [['subtree', '--squash', '-P', 'vendor', 'pull', '--', '--upload-pack=cmd', 'main']],
+   ])('analyses the forwarded arguments as options: %j', (args) => {
+      expect(parseArgv(...args).vulnerabilities).toEqual(oneVulnerability('allowUnsafePack'));
+   });
+});
