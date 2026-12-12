@@ -376,6 +376,13 @@ arguments `git.cmd` builds are still checked by the [unsafe actions](https://git
 
 -  `.interpretTrailers(commitMessage)` parses the trailers from the supplied commit message, supplied in either `string` or `Buffer` format, does not accept additional options.
 
+## git for-each-repo
+
+-  `.forEachRepo(key, args)` runs the git command in the `args` array in every repository listed in the configuration
+   `key`, using `git for-each-repo --config=<key> -- <args>`. Needs the
+   [`allowUnsafeForEachRepo`](https://github.com/steveukx/git-js/blob/main/docs/PLUGIN-UNSAFE-ACTIONS.md#for-each-repo)
+   option, and the command in `args` is checked in the same way as a command passed to `git.raw`.
+
 ## git hash-object / hash properties
 
 -  `.hashObject(filePath, write = false)` computes the object ID value for the contents of the named file (which can be
