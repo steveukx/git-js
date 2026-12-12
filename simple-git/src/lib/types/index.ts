@@ -202,6 +202,13 @@ export interface SimpleGitPluginConfig {
           * as it can be a route to bypassing vulnerability checks.
           */
          allowAbbreviatedOptions: boolean;
+
+         /**
+          * Allows clustered short options (for example `-qc` for `-q -c`) in `strict` mode. A cluster can hide an
+          * option that takes a value, for example the `-c` in `clone -qc <key=value>`. Outside `strict` mode,
+          * clustered options are permitted with a warning.
+          */
+         allowClusteredOptions: boolean;
       }
    >;
 }

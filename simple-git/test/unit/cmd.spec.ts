@@ -84,7 +84,22 @@ describe('git.cmd', () => {
 
       it('moves pathspecs after --', async () => {
          await expectArgs(
-            newSimpleGit().cmd`log ${pathspec('-weird.txt')} --oneline`,
+            newSimpleGit().cmd`log ${pathspec('-weird.txt')} --oneline main`,
+            'log',
+            '--oneline',
+            'main',
+            '--',
+            '-weird.txt'
+         );
+      });
+
+      it('moves pathspecs after an option that may take the -- as its value', async () => {
+         const task = () => newSimpleGit().cmd`log ${pathspec('-weird.txt')} --oneline`;
+         assertGitError(await promiseError(task()), 'allowAmbiguousDoubleDash');
+
+         await expectArgs(
+            newSimpleGit({ unsafe: { allowAmbiguousDoubleDash: true } })
+               .cmd`log ${pathspec('-weird.txt')} --oneline`,
             'log',
             '--oneline',
             '--',
