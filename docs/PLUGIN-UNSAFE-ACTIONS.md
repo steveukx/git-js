@@ -84,7 +84,7 @@ simpleGit({ allowEnvironment: ['GIT_SSH_COMMAND'] });
 ```
 
 These options are not deprecated because they also cover command line options that can't be named in
-`allowConfig`: `allowUnsafePack`, `allowUnsafeExec`, `allowUnsafeOutputPath`, `allowAmbiguousDoubleDash`, `allowUnsafeTemplateDir`, `allowUnsafeConfigPaths`,
+`allowConfig`: `allowUnsafePack`, `allowUnsafeExec`, `allowUnsafeOutputPath`, `allowAmbiguousDoubleDash`, `allowUnsafeForEachRepo`, `allowUnsafeTemplateDir`, `allowUnsafeConfigPaths`,
 `allowUnsafeConfigRename` and `allowUnsafeConfigEnvCount` (which is still needed for `GIT_CONFIG_PARAMETERS`, its
 content can't be checked against `allowConfig`).
 
@@ -249,6 +249,32 @@ await simpleGit({ strict: true }).raw('commit', '-am', 'message');
 await simpleGit({ strict: true }).raw('commit', '-a', '-m', 'message');
 await simpleGit({ strict: true, unsafe: { allowClusteredOptions: true } }).raw('commit', '-am', 'message');
 ```
+
+### For each repo
+
+New in 4.3.1.
+
+`git for-each-repo` runs a git command line in every repository listed in a configuration key. It is blocked unless
+`allowUnsafeForEachRepo` is enabled, whether it is run with `git.forEachRepo`, `git.raw` or `git.cmd`. The command it
+runs is checked in the same way as a command run directly, so it may need other settings too:
+
+```typescript
+import { simpleGit } from 'simple-git';
+
+// throws the GitPluginError for allowUnsafeForEachRepo
+await simpleGit().forEachRepo('maintenance.repo', ['maintenance', 'run']);
+
+// permitted
+await simpleGit({ unsafe: { allowUnsafeForEachRepo: true } })
+   .forEachRepo('maintenance.repo', ['maintenance', 'run']);
+
+// throws the GitPluginError for allowUnsafeSshCommand
+await simpleGit({ unsafe: { allowUnsafeForEachRepo: true } })
+   .forEachRepo('maintenance.repo', ['-c', 'core.sshCommand=ssh -i key', 'fetch']);
+```
+
+`git.cmd` does not accept interpolated values with `for-each-repo`, as each would be part of the command line run
+in every repository. Use `git.forEachRepo` to build the command from values.
 
 ### Command Binaries
 
