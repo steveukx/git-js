@@ -33,7 +33,7 @@ export function parseArgv(...args: readonly unknown[]): ParsedArgv {
       config,
       vulnerabilities: vulnerabilityList([
          ...(ambiguousDoubleDash ? [ambiguousDoubleDashVulnerability(ambiguousDoubleDash)] : []),
-         ...vulnerabilityAnalysis(task, flags, config),
+         ...vulnerabilityAnalysis(task, flags, config, positionals),
       ]),
       smells,
    };
