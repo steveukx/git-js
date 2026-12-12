@@ -1,5 +1,7 @@
 export { parseArgv } from './src/args/parse-argv';
 export type {
+   ArgvSmell,
+   ArgvSmellType,
    ConfigRead,
    ConfigScope,
    ConfigWrite,

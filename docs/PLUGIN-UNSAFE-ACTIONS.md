@@ -84,7 +84,7 @@ simpleGit({ allowEnvironment: ['GIT_SSH_COMMAND'] });
 ```
 
 These options are not deprecated because they also cover command line options that can't be named in
-`allowConfig`: `allowUnsafePack`, `allowUnsafeExec`, `allowUnsafeOutputPath`, `allowUnsafeTemplateDir`, `allowUnsafeConfigPaths`,
+`allowConfig`: `allowUnsafePack`, `allowUnsafeExec`, `allowUnsafeOutputPath`, `allowAmbiguousDoubleDash`, `allowUnsafeTemplateDir`, `allowUnsafeConfigPaths`,
 `allowUnsafeConfigRename` and `allowUnsafeConfigEnvCount` (which is still needed for `GIT_CONFIG_PARAMETERS`, its
 content can't be checked against `allowConfig`).
 
@@ -199,6 +199,55 @@ await simpleGit()
 // opt in to allowing abbreviated options
 await simpleGit({ unsafe: { allowAbbreviatedOptions: true } })
    .raw('fetch', '--conf=user.name=me');
+```
+
+### Ambiguous double dash
+
+New in 4.3.1.
+
+`git` reads the arguments after `--` as paths rather than options, unless the `--` is taken as the value of the
+option before it: in `git fetch -o -- --upload-pack=...`, `-o` takes `--` as its value and `--upload-pack` is
+read as an option. Arguments starting with `-` after a `--` that is written straight after an option are blocked,
+unless the option is known not to take a value (for example `rebase -i`) or has an `=` value
+(`--message=text`). The arguments are also checked as options, so they still need any other settings they use:
+
+```typescript
+import { simpleGit } from 'simple-git';
+
+// throws the GitPluginError for allowAmbiguousDoubleDash
+await simpleGit().raw('log', '--oneline', '--', '-file.txt');
+
+// permitted
+await simpleGit({ unsafe: { allowAmbiguousDoubleDash: true } }).raw('log', '--oneline', '--', '-file.txt');
+
+// permitted without the option: the "--" follows a non-option argument
+await simpleGit().raw('log', '--oneline', 'main', '--', '-file.txt');
+```
+
+### Argument smells
+
+New in 4.3.1.
+
+Some patterns in the arguments aren't necessarily wrong, but are a common sign of untrusted data being read by
+`git` as an option. Each emits a warning (with the code `SIMPLE_GIT_ARGUMENT_SMELL`) the first time it is seen:
+
+- clustered short options, for example `-qc` for `-q -c`
+- arguments starting with `-` after the `--` that ends the options
+- more than one `--`
+
+In `strict` mode, clustered short options are blocked, as a cluster can hide an option that takes a value (the
+`-c` in `clone -qc <key=value>`). Write each option separately, or enable `allowClusteredOptions`. Short options
+with an attached number, such as `-n5` or `-U3`, are not clusters.
+
+```typescript
+import { simpleGit } from 'simple-git';
+
+// throws the GitPluginError for allowClusteredOptions
+await simpleGit({ strict: true }).raw('commit', '-am', 'message');
+
+// permitted
+await simpleGit({ strict: true }).raw('commit', '-a', '-m', 'message');
+await simpleGit({ strict: true, unsafe: { allowClusteredOptions: true } }).raw('commit', '-am', 'message');
 ```
 
 ### Command Binaries
