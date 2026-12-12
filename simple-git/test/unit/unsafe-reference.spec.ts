@@ -54,6 +54,19 @@ const rows: Row[] = [
    { args: ['merge', '--no-ff', 'feature'] },
    { args: ['remote', 'add', 'upstream', 'https://example.com/repo.git'] },
    { args: ['grep', '-c', 'needle'] },
+   // Clustered short options, and arguments after a "--" that the option before it may take as its value
+   { args: ['commit', '-am', 'message'], strict: { unsafe: ['allowClusteredOptions'] } },
+   {
+      args: ['clone', '-qc', 'core.autocrlf=false', 'https://example.com/repo.git'],
+      strict: { unsafe: ['allowClusteredOptions'] },
+   },
+   { args: ['log', '-n5', '-U3'] },
+   { args: ['log', '--oneline', '--', '-file'], default: { unsafe: ['allowAmbiguousDoubleDash'] } },
+   { args: ['rebase', '-i', '--', '-file'] },
+   {
+      args: ['fetch', '-o', '--', '--upload-pack=git-upload-pack'],
+      default: { unsafe: ['allowAmbiguousDoubleDash', 'allowUnsafePack'] },
+   },
    // Options that choose the program git runs on the remote
    {
       args: ['clone', '--upload-pack=git-upload-pack', 'https://example.com/repo.git'],
@@ -82,7 +95,11 @@ const rows: Row[] = [
       args: ['filter-branch', '--tree-filter', 'rm secrets.txt', 'HEAD'],
       default: { unsafe: ['allowUnsafeExec'] },
    },
-   { args: ['grep', '-Ovim', 'needle'], default: { unsafe: ['allowUnsafePager'] } },
+   {
+      args: ['grep', '-Ovim', 'needle'],
+      default: { unsafe: ['allowUnsafePager'] },
+      strict: { unsafe: ['allowUnsafePager', 'allowClusteredOptions'] },
+   },
    {
       args: ['grep', '--open-files-in-pager=vim', 'needle'],
       default: { unsafe: ['allowUnsafePager'] },

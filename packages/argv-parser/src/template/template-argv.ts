@@ -1,8 +1,8 @@
 import { isPathSpec, toPaths } from '@simple-git/args-pathspec';
 
 import { forwardsArgumentsToFetch } from '../flags/forwarding-tasks';
-import { GLOBAL, getFlagSpecForTask } from '../tokens/flag-specs';
-import { expandToken } from '../tokens/token-expander';
+import { GLOBAL } from '../tokens/flag-specs';
+import { mayTakeNextToken } from '../tokens/may-take-next-token';
 import { TemplateValue } from './template-values';
 
 /**
@@ -107,37 +107,23 @@ function rejectTransport(text: string) {
 
 const CONFIG_FLAGS = new Set(['-c', '--config', '--config-env']);
 
+/**
+ * Whether `literal` takes the next argument as a `key=value` configuration setting: `-c` and `--config` (and
+ * `--config-env`) as global options or on `clone`, or a cluster of short options ending in `c` on `clone`
+ * (for example `clone -qc`).
+ */
+function isConfigFlag(literal: string | undefined, task: string | undefined) {
+   return (
+      literal !== undefined &&
+      (CONFIG_FLAGS.has(literal) || (task === 'clone' && /^-[a-z]+c$/i.test(literal)))
+   );
+}
+
 /** Global options that consume the next token as their value. */
 const GLOBAL_VALUE_FLAGS = new Set([
    ...[...GLOBAL.short].filter(([, consumesNext]) => consumesNext).map(([char]) => `-${char}`),
    ...[...GLOBAL.long].map((stem) => `--${stem}`),
 ]);
-
-/**
- * Whether a literal option written after the sub-command may take the next token as its value. Options with
- * an `=` value, and short switches the sub-command's flag spec knows don't take a value, are the only ones
- * that can't, any other option may (for example `commit -m --` uses `--` as the message).
- */
-function mayTakeNextToken(token: string, task: string): boolean {
-   if (!token.startsWith('-') || token === '--' || token.length < 2 || token.includes('=')) {
-      return false;
-   }
-
-   if (token.startsWith('--')) {
-      return true;
-   }
-
-   const spec = getFlagSpecForTask(task);
-   const parsed = expandToken(token, spec);
-   const last = parsed[parsed.length - 1];
-
-   if (parsed.length === 1 && last.name === token && token.length > 2) {
-      // a cluster with characters the flag spec doesn't know, git may read part of it as taking a value
-      return true;
-   }
-
-   return [...token.slice(1)].some((char) => !spec.short.has(char)) || last.needsNext;
-}
 
 function fail(message: string): never {
    throw new GitTemplateError(message);
@@ -291,7 +277,7 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
       }
 
       const startsWithLiteral = !('value' in parts[0]);
-      const followsConfigFlag = previousLiteral !== undefined && CONFIG_FLAGS.has(previousLiteral);
+      const followsConfigFlag = isConfigFlag(previousLiteral, task);
 
       if (followsConfigFlag && !startsWithLiteral) {
          fail(
@@ -399,7 +385,7 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
          }
       }
 
-      if (previousLiteral !== undefined && CONFIG_FLAGS.has(previousLiteral)) {
+      if (isConfigFlag(previousLiteral, task)) {
          const assignment = token.indexOf('=');
          if (assignment < 0 || assignment >= firstValueAt) {
             fail(
