@@ -4,12 +4,15 @@ import { parseGlobalFlags } from './parse-global-flags';
 /**
  * Sub-commands that run `git fetch` with their remaining arguments appended without a `--`, so an
  * argument after `--` (or a `pathspec()` that is moved there) is read by `git fetch` as an option.
- * Each maps to the first positionals it applies to, or an empty set for every invocation of the task:
+ * Each maps to the sub-command words it applies to, or an empty set for every invocation of the task:
  *
  * - `git pull <remote> -- <args>` runs `git fetch <remote> <args>`
  * - `git remote update -- <args>` runs `git fetch ... <args>`
  * - `git subtree add` / `git subtree pull` run `git fetch <args>`, so the `<repository>` argument
  *   (and anything after it) is passed to `git fetch` positionally
+ *
+ * A sub-command word is matched at any position, not just as the first positional, as an earlier
+ * argument may be the value of an option (`git subtree -P vendor add`, `git remote --verbose update`).
  */
 const FORWARD_FETCHES: Record<string, ReadonlySet<string>> = {
    pull: new Set(),
@@ -21,10 +24,8 @@ export function forwardsArgumentsToFetch(
    task: string | null | undefined,
    positionals: readonly string[]
 ): boolean {
-   const firstPositionals = task ? FORWARD_FETCHES[task] : undefined;
-   return (
-      !!firstPositionals && (firstPositionals.size === 0 || firstPositionals.has(positionals[0]))
-   );
+   const words = task ? FORWARD_FETCHES[task] : undefined;
+   return !!words && (words.size === 0 || positionals.some((positional) => words.has(positional)));
 }
 
 /**
@@ -38,14 +39,11 @@ export function forwardsPathsAsOptions(...args: readonly unknown[]): boolean {
       return false;
    }
 
-   const task = String(tokens[taskIndex]).toLowerCase();
+   const task = tokens[taskIndex].toLowerCase();
    const end = tokens.indexOf('--', taskIndex + 1);
-   const firstPositional = tokens
+   const positionals = tokens
       .slice(taskIndex + 1, end < 0 ? undefined : end)
-      .find((token) => !token.startsWith('-'));
+      .filter((token) => !token.startsWith('-'));
 
-   return forwardsArgumentsToFetch(
-      task,
-      firstPositional === undefined ? [] : [String(firstPositional)]
-   );
+   return forwardsArgumentsToFetch(task, positionals);
 }

@@ -271,9 +271,9 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
                   afterDoubleDash = true;
                }
                pendingOptionValue = false;
-            } else if (pendingOptionValue) {
-               pendingOptionValue = false;
             } else {
+               // an option is checked even when it may be the value of the one before it, and every
+               // other argument is kept as a possible sub-command word even when it may be a value
                pendingOptionValue = mayTakeNextToken(token, task);
                if (!token.startsWith('-')) {
                   taskPositionals.push(token);
@@ -308,6 +308,11 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
          fail(
             `the git sub-command must be written literally, interpolated values before it can only be used as option values, for example "-c user.name=\${name}"`
          );
+      }
+
+      // an empty array adds no argument, so it changes nothing about the arguments around it
+      if (parts.length === 1 && Array.isArray(parts[0].value) && !parts[0].value.length) {
+         continue;
       }
 
       // a pathspec() is moved after the `--`, so a pending option takes whatever follows it instead
