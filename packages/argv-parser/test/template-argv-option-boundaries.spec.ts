@@ -134,3 +134,23 @@ describe('forwarded arguments', () => {
       expect(forwardsPathsAsOptions(...args)).toBe(expected);
    });
 });
+
+describe('pathspec() values are moved after the "--"', () => {
+   it.each([
+      ['short option', () => argv`fetch -o ${pathspec('x')} -- ${'--upload-pack=cmd'}`],
+      ['long option', () => argv`commit --message ${pathspec('x')} -- ${'--no-verify'}`],
+   ])('an option before a pathspec() may still take the "--": %s', (_name, fn) => {
+      rejects(fn, 'the earlier "--" is the value of an option');
+   });
+
+   it('permits a pathspec() that follows a non-option argument', () => {
+      const path = pathspec('x');
+      expect(argv`checkout main ${path} -- ${'-file'}`).toEqual([
+         'checkout',
+         'main',
+         path,
+         '--',
+         '-file',
+      ]);
+   });
+});
