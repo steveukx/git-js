@@ -614,6 +614,19 @@ export interface SimpleGit extends SimpleGitBase {
    firstCommit(callback?: SimpleGitTaskCallback<string>): Response<string>;
 
    /**
+    * Runs `git for-each-repo --config=<key> -- <args>`, which runs the git command in `args` in every repository
+    * listed in the configuration key, for example `git.forEachRepo('maintenance.repo', ['maintenance', 'run'])`.
+    *
+    * Needs `unsafe.allowUnsafeForEachRepo`. The command in `args` is checked in the same way as a command passed to
+    * `git.raw`, so may need other settings.
+    */
+   forEachRepo(
+      key: string,
+      args: string[],
+      callback?: SimpleGitTaskCallback<string>
+   ): Response<string>;
+
+   /**
     * Gets the current value of a configuration property by it key, optionally specify the scope in which
     * to run the command (omit / set to `undefined` to check in the complete overlaid configuration visible
     * to the `git` process).
