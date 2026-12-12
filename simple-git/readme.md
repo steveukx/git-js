@@ -337,6 +337,18 @@ await git.cmd`fetch origin ${branch}`;
 arguments `git.cmd` builds are still checked by the [unsafe actions](https://github.com/steveukx/git-js/blob/main/docs/PLUGIN-UNSAFE-ACTIONS.md) and
 [allow config](https://github.com/steveukx/git-js/blob/main/docs/PLUGIN-UNSAFE-ACTIONS.md#allow-config) rules.
 
+With `strict: true`, the number and position of the arguments must match the template: arrays are only accepted
+after a literal `--`, and empty values (an empty string, an empty array or an array containing an empty string) are
+rejected.
+
+```typescript
+const git = simpleGit({ strict: true });
+
+await git.cmd`add -- ${files}`; // accepted, one argument per file
+await git.cmd`log ${revisions} -- ${paths}`; // rejected: an array before "--"
+await git.cmd`commit --message=${''}`; // rejected: an empty value
+```
+
 ## git config
 
 -  `.addConfig(key, value, append = false, scope = 'local')` add a local configuration property, when `append` is set to
