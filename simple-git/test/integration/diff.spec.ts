@@ -24,6 +24,52 @@ describe('diff', () => {
       await context.file(nameWithTrailingSpaces, nextContent);
    });
 
+   it('keeps patch content out of the summary and maps changes to each side', async () => {
+      const git = newSimpleGit(context.root);
+      await context.file('a.txt', '--counter\nkeep\nold\n');
+      await git.add('.').commit('before');
+      await context.file('a.txt', '++counter\nkeep\n99 files changed, 999 insertions(+)\n');
+      await context.file('b.txt', 'widget | 5 +++++\n');
+      await git.add('.');
+
+      const result = await git.diffSummary(['--cached', '--patch', '-U0']);
+      expect(result).toMatchObject({
+         changed: 2,
+         insertions: 3,
+         deletions: 2,
+         files: [
+            { file: 'a.txt', lines: { added: [1, 3], removed: [1, 3] } },
+            { file: 'b.txt', lines: { added: [1], removed: [] } },
+         ],
+      });
+   });
+
+   it('maps additions and deletions around a binary patch with --numstat', async () => {
+      const git = newSimpleGit(context.root);
+      await context.file('a.txt', 'removed');
+      await git.add('.').commit('before');
+      await git.rm('a.txt');
+      await context.file('b.bin', 'binary\0data');
+      await context.file('c.txt', 'added');
+      await git.add('.');
+      const diff = await git.diffSummary(['--cached', '--numstat', '-p']);
+      expect(diff.files).toMatchObject([
+         { file: 'a.txt', lines: { added: [], removed: [1] } },
+         { file: 'b.bin', binary: true },
+         { file: 'c.txt', lines: { added: [1], removed: [] } },
+      ]);
+      expect(diff.files[1]).not.toHaveProperty('lines');
+   });
+
+   it('does not assign lines when the stat omits files', async () => {
+      const git = newSimpleGit(context.root);
+      await context.file('a.txt', 'first');
+      await git.add('.');
+      const diff = await git.diffSummary(['--cached', '--patch', '--stat-count=1']);
+      expect(diff.files).toHaveLength(1);
+      expect(diff.files[0]).not.toHaveProperty('lines');
+   });
+
    it('detects moved files with --namestatus', async () => {
       // save current repo state, move a file, commit that move, get the commit hash of the previous commit
       const log = await newSimpleGit(context.root)
