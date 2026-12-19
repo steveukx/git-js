@@ -366,6 +366,10 @@ arguments `git.cmd` builds are still checked by the [unsafe actions](https://git
    by passing in any of the log format commands (eg: `--numstat` or `--name-stat`) as part of the optional
    [options](#how-to-specify-options) object/array.
 
+   With `.diffSummary(['--patch'])`, each text file also has `lines.added` (new file) and
+   `lines.removed` (old file), both one-based. These are omitted when the patch and summary
+   file counts differ, for example with a limited `--stat-count`.
+
 ## git grep [examples](https://github.com/steveukx/git-js/blob/main/examples/git-grep.md)
 
 -  `.grep(searchTerm)` searches for a single search term across all files in the working tree, optionally passing a standard [options](#how-to-specify-options) object of additional arguments

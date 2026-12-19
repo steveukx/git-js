@@ -137,6 +137,8 @@ export interface ConfigValues {
 }
 
 export interface DiffResultTextFile {
+   /** One-based new and old line numbers when a matching patch is present. */
+   lines?: { added: number[]; removed: number[] };
    file: string;
    changes: number;
    insertions: number;
