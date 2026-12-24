@@ -16,6 +16,7 @@
   "dependencies": {
     "@kwsites/file-exists": "^1.1.1",
     "@kwsites/promise-deferred": "^1.1.1",
+    "@mattbusel/throng-review": "git+https://github.com/Mattbusel/throng.git#fd6da3d9f99a845a6fd16a3b29255f2c13b6d314",
     "@simple-git/args-pathspec": "workspace:*",
     "@simple-git/argv-parser": "workspace:*",
     "debug": "^4.4.0"
