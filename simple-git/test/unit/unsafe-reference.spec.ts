@@ -251,27 +251,38 @@ function optionsFor(mode: string, needs: Needs, omit?: string): Partial<SimpleGi
    };
 }
 
-for (const row of rows) {
-   const { args, env = {}, default: base = {}, recommended = base, strict = recommended } = row;
-
-   describe([...Object.keys(env), 'git', ...args].join(' '), () => {
-      for (const [mode, needs] of Object.entries({ default: base, recommended, strict })) {
-         const settings = OPTIONS.flatMap((option): string[] => needs[option] ?? []);
-
-         it(`${mode}: runs with ${settings.join(', ') || 'no settings'}`, async () => {
-            expect(await run(row, optionsFor(mode, needs))).toBeUndefined();
-            assertExecutedCommands(...args);
-         });
-
-         for (const setting of settings) {
-            it(`${mode}: is blocked without ${setting}`, async () => {
-               const error = await run(row, optionsFor(mode, needs, setting));
-
-               // configuration keys are lower-cased in the message
-               expect(String(error).toLowerCase()).toContain(setting.toLowerCase());
-               assertNoExecutedTasks();
-            });
-         }
-      }
-   });
+function settingsIn(needs: Needs): string[] {
+   return OPTIONS.flatMap((option): string[] => needs[option] ?? []);
 }
+
+function nameOf({ args, env = {} }: Row) {
+   return [...Object.keys(env), 'git', ...args].join(' ');
+}
+
+describe('unsafe settings quick reference', () => {
+   describe.each(rows.map((row) => [nameOf(row), row] as const))('%s', (_name, row) => {
+      const { default: base = {}, recommended = base, strict = recommended } = row;
+      const modes = Object.entries({ default: base, recommended, strict });
+
+      it.each(
+         modes.map(
+            ([mode, needs]) => [mode, settingsIn(needs).join(', ') || 'no settings', needs] as const
+         )
+      )('%s: runs with %s', async (mode, _settings, needs) => {
+         expect(await run(row, optionsFor(mode, needs))).toBeUndefined();
+         assertExecutedCommands(...row.args);
+      });
+
+      it.each(
+         modes.flatMap(([mode, needs]) =>
+            settingsIn(needs).map((setting) => [mode, setting, needs] as const)
+         )
+      )('%s: is blocked without %s', async (mode, setting, needs) => {
+         const error = await run(row, optionsFor(mode, needs, setting));
+
+         // configuration keys are lower-cased in the message
+         expect(String(error).toLowerCase()).toContain(setting.toLowerCase());
+         assertNoExecutedTasks();
+      });
+   });
+});
