@@ -1,7 +1,13 @@
 import { promiseError } from '@kwsites/promise-result';
 import { describe, expect, it } from 'vitest';
 import type { SimpleGitOptions } from '../../src/typings';
-import { assertExecutedCommands, closeWithSuccess, newSimpleGit, wait } from './__fixtures__';
+import {
+   assertExecutedCommands,
+   assertNoExecutedTasks,
+   closeWithSuccess,
+   newSimpleGit,
+   wait,
+} from './__fixtures__';
 import { mockChildProcessModule } from './__mocks__/mock-child-process';
 
 /**
@@ -10,17 +16,15 @@ import { mockChildProcessModule } from './__mocks__/mock-child-process';
  * Each row is the argument list given to `git.raw`, with any environment variables, and the
  * `unsafe`, `allowConfig` and `allowEnvironment` entries it needs in each mode. A mode with no
  * entry inherits from the one before it: `recommended` from `default`, `strict` from
- * `recommended`. Every row is checked twice per mode: it runs with exactly the listed settings,
- * and it is rejected when any one of them is removed.
+ * `recommended`. In each mode the command must run with exactly the listed settings, and be
+ * blocked when any one of them is removed.
  *
  * When a change to the default, recommended or strict modes breaks a row, check whether the
  * command is one people use before updating the row.
  */
 
-type UnsafeKey = keyof NonNullable<SimpleGitOptions['unsafe']>;
-
 interface Needs {
-   unsafe?: UnsafeKey[];
+   unsafe?: Array<keyof NonNullable<SimpleGitOptions['unsafe']>>;
    allowConfig?: string[];
    allowEnvironment?: string[];
 }
@@ -171,28 +175,28 @@ const rows: Row[] = [
    // Environment variables
    {
       args: ['fetch', 'origin'],
-      env: { 'GIT_SSH_COMMAND': 'ssh -i key' },
+      env: { GIT_SSH_COMMAND: 'ssh -i key' },
       default: { allowEnvironment: ['GIT_SSH_COMMAND'] },
    },
    {
       args: ['status'],
-      env: { 'GIT_CONFIG_GLOBAL': '/etc/gitconfig.other' },
+      env: { GIT_CONFIG_GLOBAL: '/etc/gitconfig.other' },
       default: { allowEnvironment: ['GIT_CONFIG_GLOBAL'] },
    },
-   { args: ['commit'], env: { 'EDITOR': 'vim' }, default: { allowEnvironment: ['EDITOR'] } },
+   { args: ['commit'], env: { EDITOR: 'vim' }, default: { allowEnvironment: ['EDITOR'] } },
    {
       args: ['status'],
-      env: { 'HOME': '/tmp/other-home' },
+      env: { HOME: '/tmp/other-home' },
       recommended: { allowEnvironment: ['HOME'] },
    },
    {
       args: ['fetch', 'origin'],
-      env: { 'GIT_TERMINAL_PROMPT': '0' },
+      env: { GIT_TERMINAL_PROMPT: '0' },
       default: { allowEnvironment: ['GIT_TERMINAL_PROMPT'] },
    },
    {
       args: ['fetch', 'origin'],
-      env: { 'GIT_ASKPASS': '/usr/bin/askpass' },
+      env: { GIT_ASKPASS: '/usr/bin/askpass' },
       default: { allowEnvironment: ['GIT_ASKPASS'] },
    },
    // Commands that run another git command
@@ -227,47 +231,12 @@ const rows: Row[] = [
    },
 ];
 
-type Mode = 'default' | 'recommended' | 'strict';
+const OPTIONS = ['unsafe', 'allowConfig', 'allowEnvironment'] as const;
 
-const modes: Record<Mode, Partial<SimpleGitOptions>> = {
-   default: {},
-   recommended: { unsafe: { recommended: true } },
-   strict: { strict: true },
-};
-
-function needsFor(row: Row, mode: Mode): Required<Needs> {
-   const needs =
-      (mode === 'strict' && row.strict) ||
-      (mode !== 'default' && row.recommended) ||
-      row.default ||
-      {};
-   return {
-      unsafe: needs.unsafe ?? [],
-      allowConfig: needs.allowConfig ?? [],
-      allowEnvironment: needs.allowEnvironment ?? [],
-   };
-}
-
-function without(needs: Required<Needs>, key: keyof Needs, item: string): Required<Needs> {
-   return { ...needs, [key]: (needs[key] as string[]).filter((value) => value !== item) };
-}
-
-/**
- * Runs the row with the given settings and resolves `undefined` when git was spawned, or with the
- * error when the task was rejected before git ran.
- */
-async function run(row: Row, mode: Mode, needs: Required<Needs>) {
-   const base = modes[mode];
-   const git = newSimpleGit({
-      ...base,
-      unsafe: {
-         ...base.unsafe,
-         ...Object.fromEntries(needs.unsafe.map((key) => [key, true])),
-      },
-      allowConfig: needs.allowConfig,
-      allowEnvironment: needs.allowEnvironment,
-   });
-   const result = promiseError(row.env ? git.env(row.env).raw(row.args) : git.raw(row.args));
+/** Resolves with the error when the command is blocked, or `undefined` when git was spawned */
+async function run({ args, env }: Row, options: Partial<SimpleGitOptions>) {
+   const git = newSimpleGit(options);
+   const result = promiseError((env ? git.env(env) : git).raw(args));
 
    await wait();
    if (mockChildProcessModule.$count()) {
@@ -276,28 +245,44 @@ async function run(row: Row, mode: Mode, needs: Required<Needs>) {
    return result;
 }
 
-function describeRow(row: Row) {
-   const env = row.env ? `${Object.keys(row.env).join(' ')} ` : '';
-   return `${env}git ${row.args.join(' ')}`;
+/** The options for a mode with the settings in `needs`, other than `omit` */
+function optionsFor(mode: string, needs: Needs, omit?: string): Partial<SimpleGitOptions> {
+   const [unsafe, allowConfig, allowEnvironment] = OPTIONS.map((option) =>
+      (needs[option] ?? []).filter((setting) => setting !== omit)
+   );
+
+   return {
+      strict: mode === 'strict',
+      unsafe: {
+         recommended: mode === 'recommended',
+         ...Object.fromEntries(unsafe.map((key) => [key, true])),
+      },
+      allowConfig,
+      allowEnvironment,
+   };
 }
 
-describe('unsafe settings quick reference', () => {
-   describe.each(rows.map((row) => [describeRow(row), row] as const))('%s', (_name, row) => {
-      describe.each(Object.keys(modes) as Mode[])('%s', (mode) => {
-         const needs = needsFor(row, mode);
-         const items = (['unsafe', 'allowConfig', 'allowEnvironment'] as const).flatMap((key) =>
-            needs[key].map((item) => [key, item] as const)
-         );
+for (const row of rows) {
+   const { args, env = {}, default: base = {}, recommended = base, strict = recommended } = row;
 
-         it(`runs with ${items.length ? items.map(([, item]) => item).join(', ') : 'no settings'}`, async () => {
-            expect(await run(row, mode, needs)).toBeUndefined();
-            assertExecutedCommands(...row.args);
+   describe([...Object.keys(env), 'git', ...args].join(' '), () => {
+      for (const [mode, needs] of Object.entries({ default: base, recommended, strict })) {
+         const settings = OPTIONS.flatMap((option): string[] => needs[option] ?? []);
+
+         it(`${mode}: runs with ${settings.join(', ') || 'no settings'}`, async () => {
+            expect(await run(row, optionsFor(mode, needs))).toBeUndefined();
+            assertExecutedCommands(...args);
          });
 
-         it.each(items)('is rejected without %s %s', async (key, item: string) => {
-            expect(await run(row, mode, without(needs, key, item))).toBeDefined();
-            expect(mockChildProcessModule.$count()).toBe(0);
-         });
-      });
+         for (const setting of settings) {
+            it(`${mode}: is blocked without ${setting}`, async () => {
+               const error = await run(row, optionsFor(mode, needs, setting));
+
+               // configuration keys are lower-cased in the message
+               expect(String(error).toLowerCase()).toContain(setting.toLowerCase());
+               assertNoExecutedTasks();
+            });
+         }
+      }
    });
-});
+}
