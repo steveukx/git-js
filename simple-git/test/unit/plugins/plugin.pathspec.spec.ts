@@ -87,6 +87,23 @@ describe('suffixPathsPlugin', () => {
       assertExecutedCommands('log', '-n', '5', '--', '1', '2');
    });
 
+   // removing them could change what the command does: `reset --hard ${undefined}` fails, `reset --hard` doesn't
+   describe.each([[undefined], [null]])('keeps %s as text', (value) => {
+      const text = String(value);
+
+      it.each<[string, unknown[], string[]]>([
+         ['as an argument', ['reset', '--hard', value], ['reset', '--hard', text]],
+         ['before a pathspec', ['add', value, pathspec('a')], ['add', text, '--', 'a']],
+         ['after the --', ['add', '--', value, 'a'], ['add', '--', text, 'a']],
+         ['in a pathspec', ['add', pathspec(value as unknown as string)], ['add', '--', text]],
+      ])('%s', async (_name, args, expected) => {
+         git.raw(args as string[]);
+         await closeWithSuccess();
+
+         assertExecutedCommands(...expected);
+      });
+   });
+
    it.each<[string, unknown[]]>([
       ['after the sub-command', ['pull', 5, pathspec('-x')]],
       ['in a pathspec', ['pull', pathspec(5 as any, '-x')]],
