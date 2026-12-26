@@ -11,3 +11,4 @@
   it already did when nothing came between them.
 - The new `suffixPaths(tokens)` export returns the argument list as `git` receives it. simple-git uses it to move
   `pathspec()` values.
+- Arguments that aren't strings, such as numbers, are converted to strings.
