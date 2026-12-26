@@ -1,5 +1,3 @@
-import { isPathSpec, toPaths } from '@simple-git/args-pathspec';
-
 import type { ArgvSmell, ArgvSmellType } from '../args/parse-argv.types';
 import { getFlagSpecForTask } from '../tokens/flag-specs';
 import { mayTakeNextToken } from '../tokens/may-take-next-token';
@@ -28,7 +26,7 @@ type TaskFlags = {
 const CLUSTERED_SHORT_OPTION = /^-[a-z]{2}/i;
 
 export function parseTaskFlags(
-   tokens: readonly unknown[],
+   tokens: readonly string[],
    task: string | null,
    flags: Flag[] = []
 ): TaskFlags {
@@ -45,21 +43,10 @@ export function parseTaskFlags(
 
    let i = 0;
    while (i < tokens.length) {
-      const current = tokens[i];
-
-      if (isPathSpec(current)) {
-         pathspecs.push(...toPaths(current as string));
-         i++;
-         continue;
-      }
-
-      const raw = String(current);
+      const raw = String(tokens[i]);
 
       if (raw === '--') {
-         for (let j = i + 1; j < tokens.length; j++) {
-            const t = tokens[j];
-            isPathSpec(t) ? pathspecs.push(...toPaths(t as string)) : pathspecs.push(String(t));
-         }
+         pathspecs.push(...tokens.slice(i + 1));
          for (const path of pathspecs) {
             if (path === '--') {
                smell('repeated-double-dash', path);
@@ -97,12 +84,7 @@ export function parseTaskFlags(
             absorbedNext: false,
             isGlobal: false,
          };
-         if (
-            token.needsNext &&
-            flag.value === undefined &&
-            next < tokens.length &&
-            !isPathSpec(tokens[next])
-         ) {
+         if (token.needsNext && flag.value === undefined && next < tokens.length) {
             flag.value = String(tokens[next]);
             flag.absorbedNext = true;
             next++;

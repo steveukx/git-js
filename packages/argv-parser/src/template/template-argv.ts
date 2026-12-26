@@ -366,7 +366,7 @@ export function templateArgv(
          if (isPathSpec(value)) {
             if (
                (forwardsToFetch() || doubleDashIsOptionValue) &&
-               toPaths(value).some((path) => path.startsWith('-'))
+               toPaths(value).some((path) => String(path).startsWith('-'))
             ) {
                fail(
                   forwardsToFetch()

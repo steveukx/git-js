@@ -30,6 +30,10 @@ describe('suffixPaths', () => {
          ['checkout', '--'],
          ['checkout', '--'],
       ],
+      [
+         ['log', '-n', 5, pathspec(1 as unknown as string), '--', 2],
+         ['log', '-n', '5', '--', '1', '2'],
+      ],
    ])('%j becomes %j', (input, expected) => {
       expect(suffixPaths(input)).toEqual(expected);
    });
@@ -46,5 +50,6 @@ describe('pathspec position', () => {
       expect(forwardsPathsAsOptions('remote', pathspec('-x'), 'update')).toBe(true);
       expect(forwardsPathsAsOptions('remote', pathspec('update'))).toBe(false);
       expect(forwardsPathsAsOptions('remote', '--', 'update')).toBe(false);
+      expect(forwardsPathsAsOptions('pull', 5, pathspec('-x'))).toBe(true);
    });
 });
