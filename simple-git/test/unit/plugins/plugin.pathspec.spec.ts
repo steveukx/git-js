@@ -80,6 +80,17 @@ describe('suffixPathsPlugin', () => {
       );
    });
 
+   it.each<[string, unknown[]]>([
+      ['fetch', ['pull', 'origin', pathspec('-x')]],
+      ['fetch', ['subtree', 'pull', '--prefix=vendor', pathspec('-x', 'main')]],
+      ['push', ['subtree', 'push', '--prefix=vendor', pathspec('-x', 'main')]],
+   ])('names git %s in the error when it receives the paths: %j', async (command, args) => {
+      assertGitError(
+         await promiseError(git.raw(args as string[])),
+         `passes the arguments after "--" to "git ${command}"`
+      );
+   });
+
    it('converts arguments that are not strings', async () => {
       git.raw(['log', '-n', 5, pathspec(1 as any), '--', 2] as any[]);
       await closeWithSuccess();

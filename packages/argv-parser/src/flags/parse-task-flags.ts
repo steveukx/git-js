@@ -1,7 +1,7 @@
 import { getFlagSpecForTask } from '../tokens/flag-specs';
 import { expandToken } from '../tokens/token-expander';
 import type { Flag } from './flags.helpers';
-import { forwardsArgumentsToFetch } from './forwarding-tasks';
+import { forwardsArgumentsTo } from './forwarding-tasks';
 
 type TaskFlags = {
    flags: Flag[];
@@ -56,9 +56,9 @@ export function parseTaskFlags(
       i = next;
    }
 
-   // `git pull` / `git remote update` append these to the `git fetch` they run without a `--`, so
+   // some sub-commands (such as `git pull`) append these to another command without a `--`, so
    // any that start with `-` are options as far as `git` is concerned and are analysed as such
-   if (forwardsArgumentsToFetch(task, positionals)) {
+   if (forwardsArgumentsTo(task, positionals)) {
       for (const path of pathspecs) {
          if (path.startsWith('-') && path.length > 1) {
             for (const token of expandToken(path, spec)) {

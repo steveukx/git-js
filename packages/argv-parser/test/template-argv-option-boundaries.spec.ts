@@ -1,7 +1,13 @@
 import { pathspec } from '@simple-git/args-pathspec';
 import { describe, expect, it } from 'vitest';
 
-import { forwardsPathsAsOptions, GitTemplateError, parseArgv, templateArgv } from '../index';
+import {
+   forwardsPathsAsOptions,
+   forwardsPathsTo,
+   GitTemplateError,
+   parseArgv,
+   templateArgv,
+} from '../index';
 import { oneVulnerability } from './__fixtures__/mocks';
 
 function argv(strings: TemplateStringsArray, ...values: unknown[]) {
@@ -118,20 +124,28 @@ describe('forwarded arguments', () => {
       [['pull', 'origin', '--', '--upload-pack=cmd']],
       [['pull', 'origin', 'main', pathspec('--upload-pack=cmd')]],
       [['remote', 'update', '--', '--upload-pack=cmd']],
+      [['subtree', 'push', '--prefix=x', '--', '--receive-pack=cmd', 'main']],
    ])('analyses dash-leading paths as options: %j', (args) => {
       expect(parseArgv(...args).vulnerabilities).toEqual(oneVulnerability('allowUnsafePack'));
    });
 
    it.each([
-      [['pull', 'origin'], true],
-      [['-C', 'dir', 'pull'], true],
-      [['remote', 'update'], true],
-      [['remote', '-v', 'update'], true],
-      [['remote', 'add', 'origin', 'url'], false],
-      [['fetch', 'origin'], false],
-      [['log'], false],
-   ])('forwardsPathsAsOptions(%j) is %s', (args, expected) => {
-      expect(forwardsPathsAsOptions(...args)).toBe(expected);
+      [['pull', 'origin'], 'fetch'],
+      [['-C', 'dir', 'pull'], 'fetch'],
+      [['remote', 'update'], 'fetch'],
+      [['remote', '-v', 'update'], 'fetch'],
+      [['subtree', 'add'], 'fetch'],
+      [['subtree', 'pull'], 'fetch'],
+      [['subtree', 'push'], 'push'],
+      [['subtree', '-P', 'vendor', 'push'], 'push'],
+      [['subtree', 'split'], undefined],
+      [['remote', 'add', 'origin', 'url'], undefined],
+      [['fetch', 'origin'], undefined],
+      [['push', 'origin'], undefined],
+      [['log'], undefined],
+   ])('forwardsPathsTo(%j) is %s', (args, expected) => {
+      expect(forwardsPathsTo(...args)).toBe(expected);
+      expect(forwardsPathsAsOptions(...args)).toBe(!!expected);
    });
 });
 
@@ -157,5 +171,77 @@ describe('pathspec() values are moved after the "--"', () => {
          '--',
          '-file',
       ]);
+   });
+});
+
+describe('an option written after another option', () => {
+   it.each([
+      ['short after long', () => argv`fetch --prune -o -- ${'--upload-pack=cmd'}`],
+      ['short after long switch', () => argv`commit --amend -m -- ${'--no-verify'}`],
+      ['long after long', () => argv`commit --amend --message -- ${'--no-verify'}`],
+      ['after an empty array', () => argv`fetch -o ${[]} -- ${'--upload-pack=cmd'}`],
+   ])('may take the "--" as its value: %s', (_name, fn) => {
+      rejects(fn, 'the earlier "--" is the value of an option');
+   });
+
+   it('is not taken as a value when the option before it has one', () => {
+      expect(argv`commit --message=msg -- ${'-file'}`).toEqual([
+         'commit',
+         '--message=msg',
+         '--',
+         '-file',
+      ]);
+   });
+});
+
+describe('sub-command words written after an option', () => {
+   it.each([
+      ['remote --verbose update', () => argv`remote --verbose update -- ${'--upload-pack=cmd'}`],
+      ['remote -v update', () => argv`remote -v update -- ${'--upload-pack=cmd'}`],
+      [
+         'subtree --squash -P vendor add',
+         () => argv`subtree --squash -P vendor add -- ${'--upload-pack=cmd'} main`,
+      ],
+      ['subtree -P vendor pull', () => argv`subtree -P vendor pull -- ${'--upload-pack=cmd'} main`],
+   ])('forward to git fetch: %s', (_name, fn) => {
+      rejects(fn, 'passes the arguments after "--" to "git fetch"');
+   });
+
+   it.each([
+      ['subtree push', () => argv`subtree push --prefix=vendor -- ${'--receive-pack=cmd'} main`],
+      ['subtree -P vendor push', () => argv`subtree -P vendor push -- ${'--force'} main`],
+      ['a pathspec()', () => argv`subtree push --prefix=vendor ${pathspec('--force', 'main')}`],
+   ])('forward to git push: %s', (_name, fn) => {
+      rejects(fn, 'passes the arguments after "--" to "git push"');
+   });
+
+   it('permits values for subtree push that do not start with "-"', () => {
+      expect(argv`subtree push --prefix=vendor -- ${'origin'} ${'main'}`).toEqual([
+         'subtree',
+         'push',
+         '--prefix=vendor',
+         '--',
+         'origin',
+         'main',
+      ]);
+   });
+
+   it.each([
+      [['remote', '--verbose', 'update'], 'fetch'],
+      [['subtree', '--squash', '-P', 'vendor', 'add'], 'fetch'],
+      [['subtree', '-P', 'vendor', 'pull', 'origin'], 'fetch'],
+      [['subtree', '-P', 'vendor', 'split'], undefined],
+      [['remote', 'add', 'origin', 'url', '--', 'update'], undefined],
+   ])('forwardsPathsTo(%j) is %s', (args, expected) => {
+      expect(forwardsPathsTo(...args)).toBe(expected);
+      expect(forwardsPathsAsOptions(...args)).toBe(!!expected);
+   });
+
+   it.each([
+      [['remote', '--verbose', 'update', '--', '--upload-pack=cmd']],
+      [['subtree', '-P', 'vendor', 'add', '--', '--upload-pack=cmd', 'main']],
+      [['subtree', '--squash', '-P', 'vendor', 'pull', '--', '--upload-pack=cmd', 'main']],
+   ])('analyses the forwarded arguments as options: %j', (args) => {
+      expect(parseArgv(...args).vulnerabilities).toEqual(oneVulnerability('allowUnsafePack'));
    });
 });

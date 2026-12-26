@@ -1,6 +1,6 @@
 import { isPathSpec, toPaths } from '@simple-git/args-pathspec';
 
-import { forwardsArgumentsToFetch } from '../flags/forwarding-tasks';
+import { forwardsArgumentsTo } from '../flags/forwarding-tasks';
 import { GLOBAL, getFlagSpecForTask } from '../tokens/flag-specs';
 import { expandToken } from '../tokens/token-expander';
 import { TemplateValue } from './template-values';
@@ -252,9 +252,9 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
    /** a literal `--` was (or may have been) read by git as the value of an option */
    let doubleDashIsOptionValue = false;
 
-   /** literal arguments after the sub-command, used to detect `remote update` */
+   /** literal arguments after the sub-command, used to detect sub-commands such as `remote update` */
    const taskPositionals: string[] = [];
-   const forwardsToFetch = () => forwardsArgumentsToFetch(task, taskPositionals);
+   const forwardsTo = () => forwardsArgumentsTo(task, taskPositionals);
 
    for (const parts of tokenise(strings, values)) {
       const literalOnly = parts.every((part) => !('value' in part));
@@ -271,9 +271,9 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
                   afterDoubleDash = true;
                }
                pendingOptionValue = false;
-            } else if (pendingOptionValue) {
-               pendingOptionValue = false;
             } else {
+               // an option is checked even when it may be the value of the one before it, and every
+               // other argument is kept as a possible sub-command word even when it may be a value
                pendingOptionValue = mayTakeNextToken(token, task);
                if (!token.startsWith('-')) {
                   taskPositionals.push(token);
@@ -310,6 +310,11 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
          );
       }
 
+      // an empty array adds no argument, so it changes nothing about the arguments around it
+      if (parts.length === 1 && Array.isArray(parts[0].value) && !parts[0].value.length) {
+         continue;
+      }
+
       // a pathspec() is moved after the `--`, so a pending option takes whatever follows it instead
       if (parts.length > 1 || !isPathSpec(parts[0].value)) {
          pendingOptionValue = false;
@@ -321,12 +326,12 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
 
          if (isPathSpec(value)) {
             if (
-               (forwardsToFetch() || doubleDashIsOptionValue) &&
+               (forwardsTo() || doubleDashIsOptionValue) &&
                toPaths(value).some((path) => String(path).startsWith('-'))
             ) {
                fail(
-                  forwardsToFetch()
-                     ? `pathspec value ${describe(value)} would be read as an option, "git ${task}" passes the arguments after "--" to "git fetch"`
+                  forwardsTo()
+                     ? `pathspec value ${describe(value)} would be read as an option, "git ${task}" passes the arguments after "--" to "git ${forwardsTo()}"`
                      : `pathspec value ${describe(value)} would be read as an option, an earlier "--" is the value of an option rather than the end of the options`
                );
             }
@@ -347,9 +352,9 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
                         : `interpolated value ${describe(text)} would be read as an option, values that may start with "-" must follow "--" or be wrapped with pathspec()`
                   );
                }
-               if (text.startsWith('-') && forwardsToFetch()) {
+               if (text.startsWith('-') && forwardsTo()) {
                   fail(
-                     `interpolated value ${describe(text)} would be read as an option, "git ${task}" passes the arguments after "--" to "git fetch"`
+                     `interpolated value ${describe(text)} would be read as an option, "git ${task}" passes the arguments after "--" to "git ${forwardsTo()}"`
                   );
                }
                argv.push(text);
@@ -381,7 +386,7 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
          }
       }
 
-      if (firstValueAt === 0 && token.startsWith('-') && (!afterDoubleDash || forwardsToFetch())) {
+      if (firstValueAt === 0 && token.startsWith('-') && (!afterDoubleDash || forwardsTo())) {
          fail(`interpolated value ${describe(token)} would be read as an option`);
       }
 
