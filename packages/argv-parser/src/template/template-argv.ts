@@ -276,6 +276,13 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
          continue;
       }
 
+      // the arguments are a git command line run in every repository, use `git.forEachRepo` to build one
+      if (task === 'for-each-repo') {
+         fail(
+            `interpolated values can't be used with "git for-each-repo", write the command literally`
+         );
+      }
+
       const startsWithLiteral = !('value' in parts[0]);
       const followsConfigFlag = isConfigFlag(previousLiteral, task);
 

@@ -204,6 +204,15 @@ const rows: Row[] = [
       env: { GIT_ASKPASS: '/usr/bin/askpass' },
       default: { allowEnvironment: ['GIT_ASKPASS'] },
    },
+   // Commands that run another git command
+   {
+      args: ['for-each-repo', '--config=maintenance.repo', '--', 'maintenance', 'run'],
+      default: { unsafe: ['allowUnsafeForEachRepo'] },
+   },
+   {
+      args: ['for-each-repo', '--config=maintenance.repo', '--', '-c', 'core.pager=less', 'log'],
+      default: { unsafe: ['allowUnsafeForEachRepo'], allowConfig: ['core.pager'] },
+   },
    // Options that write to a path
    {
       args: ['diff', '--output=changes.patch', 'main'],

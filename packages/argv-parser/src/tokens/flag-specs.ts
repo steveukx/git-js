@@ -87,6 +87,10 @@ const COMMANDS: Record<string, FlagSpec> = {
       ]),
       long: new Set(['extcmd', 'tool']),
    },
+   'for-each-repo': {
+      short: new Map(),
+      long: new Set(['config']),
+   },
    fetch: {
       short: new Map(),
       long: new Set(['upload-pack']),
