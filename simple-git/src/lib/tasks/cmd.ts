@@ -6,7 +6,8 @@ import { configurationErrorTask, type EmptyTask, straightThroughStringTask } fro
 export function cmdTask(
    strings: unknown,
    values: readonly unknown[],
-   trimmed = false
+   trimmed = false,
+   strict = false
 ): StringTask<string> | EmptyTask {
    if (!isTemplateStringsArray(strings)) {
       return configurationErrorTask(
@@ -15,7 +16,7 @@ export function cmdTask(
    }
 
    try {
-      return straightThroughStringTask(templateArgv(strings, values), trimmed);
+      return straightThroughStringTask(templateArgv(strings, values, { strict }), trimmed);
    } catch (err) {
       if (err instanceof GitTemplateError) {
          return configurationErrorTask(`git.cmd: ${err.message}`);

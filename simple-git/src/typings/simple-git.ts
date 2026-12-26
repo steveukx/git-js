@@ -75,6 +75,10 @@ export interface SimpleGitBase {
     *   sub-commands that only work locally (`commit`, `log`, `grep`, ...) accept values containing `::`,
     *   a helper written in the literal text is permitted
     * - wrap values with `remoteUrl()` or `refName()` for stricter validation
+    * - for `git for-each-repo`, no interpolated values are accepted, use `git.forEachRepo` instead
+    *
+    * With `strict: true`, arrays are only accepted after a literal `--` that ends the options, and empty values
+    * (an empty string, an empty array or an array containing an empty string) are rejected.
     *
     * ```typescript
     * import { pathspec, refName, remoteUrl, simpleGit } from 'simple-git';
