@@ -1,5 +1,3 @@
-import { isPathSpec, toPaths } from '@simple-git/args-pathspec';
-
 import { getFlagSpecForTask } from '../tokens/flag-specs';
 import { expandToken } from '../tokens/token-expander';
 import type { Flag } from './flags.helpers';
@@ -12,7 +10,7 @@ type TaskFlags = {
 };
 
 export function parseTaskFlags(
-   tokens: readonly unknown[],
+   tokens: readonly string[],
    task: string | null,
    flags: Flag[] = []
 ): TaskFlags {
@@ -22,21 +20,10 @@ export function parseTaskFlags(
 
    let i = 0;
    while (i < tokens.length) {
-      const current = tokens[i];
-
-      if (isPathSpec(current)) {
-         pathspecs.push(...toPaths(current as string));
-         i++;
-         continue;
-      }
-
-      const raw = String(current);
+      const raw = String(tokens[i]);
 
       if (raw === '--') {
-         for (let j = i + 1; j < tokens.length; j++) {
-            const t = tokens[j];
-            isPathSpec(t) ? pathspecs.push(...toPaths(t as string)) : pathspecs.push(String(t));
-         }
+         pathspecs.push(...tokens.slice(i + 1));
          break;
       }
 
@@ -56,12 +43,7 @@ export function parseTaskFlags(
             absorbedNext: false,
             isGlobal: false,
          };
-         if (
-            token.needsNext &&
-            flag.value === undefined &&
-            next < tokens.length &&
-            !isPathSpec(tokens[next])
-         ) {
+         if (token.needsNext && flag.value === undefined && next < tokens.length) {
             flag.value = String(tokens[next]);
             flag.absorbedNext = true;
             next++;

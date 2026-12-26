@@ -1,8 +1,14 @@
+import { promiseError } from '@kwsites/promise-result';
 import { pathspec } from '@simple-git/args-pathspec';
 import { beforeEach, describe, it } from 'vitest';
 
 import type { SimpleGit } from '../../../src/typings';
-import { assertExecutedCommands, closeWithSuccess, newSimpleGit } from '../__fixtures__';
+import {
+   assertExecutedCommands,
+   assertGitError,
+   closeWithSuccess,
+   newSimpleGit,
+} from '../__fixtures__';
 
 describe('suffixPathsPlugin', () => {
    let git: SimpleGit;
@@ -61,5 +67,33 @@ describe('suffixPathsPlugin', () => {
       await closeWithSuccess();
 
       assertExecutedCommands('a', '--');
+   });
+
+   it.each<[string, unknown[]]>([
+      ['a sub-command', ['pull', pathspec('-x')]],
+      ['a global option with a value', ['-c', 'user.name=me', 'pull', pathspec('-x')]],
+      ['a pathspec before the sub-command', [pathspec('-x'), 'pull']],
+   ])('names the command in the error for option-like pathspecs: %s', async (_name, args) => {
+      assertGitError(
+         await promiseError(git.raw(args as string[])),
+         `can't be used with "git pull"`
+      );
+   });
+
+   it('converts arguments that are not strings', async () => {
+      git.raw(['log', '-n', 5, pathspec(1 as any), '--', 2] as any[]);
+      await closeWithSuccess();
+
+      assertExecutedCommands('log', '-n', '5', '--', '1', '2');
+   });
+
+   it.each<[string, unknown[]]>([
+      ['after the sub-command', ['pull', 5, pathspec('-x')]],
+      ['in a pathspec', ['pull', pathspec(5 as any, '-x')]],
+   ])('rejects option-like pathspecs with a number %s', async (_name, args) => {
+      assertGitError(
+         await promiseError(git.raw(args as string[])),
+         'pathspec values starting with "-"'
+      );
    });
 });
