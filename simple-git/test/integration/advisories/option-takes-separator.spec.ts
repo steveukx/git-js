@@ -13,7 +13,8 @@ import { createAdvisoryContext } from './advisory-context';
  *
  * - GHSA-59qm-6qhw-w236 an option after another option (`fetch --prune -o --`), an empty array or a
  *   `pathspec()` between an option and the `--` (`fetch -o ${[]} --`), and `remote update` /
- *   `subtree add` with an option before the sub-command word
+ *   `subtree add` with an option before the sub-command word, the same in `git.raw` arguments, and
+ *   `clone -qc ${value}` where the `-c` of the cluster takes a configuration setting from the value
  */
 describe('advisories: an option before "--" takes it as its value', () => {
    describe('options forwarded to git fetch', () => {
@@ -49,6 +50,53 @@ describe('advisories: an option before "--" takes it as its value', () => {
             const err = await promiseError(run(poc.git(options), value));
 
             expect(err).toBeDefined();
+            expect(poc.pwned()).toBe(false);
+         }
+      });
+   });
+
+   describe('trusted raw arguments', () => {
+      async function setUp() {
+         const poc = await createAdvisoryContext();
+         const source = await poc.source();
+         await poc.git().clone(source, '.');
+         return { poc, value: `--upload-pack=${poc.touch}; git-upload-pack` };
+      }
+
+      it('blocks: raw fetch -o -- value', async () => {
+         const { poc, value } = await setUp();
+
+         for (const options of [{}, { strict: true }]) {
+            const err = await promiseError(poc.git(options).raw('fetch', '-o', '--', value));
+
+            expect(String(err)).toContain('allowAmbiguousDoubleDash');
+            expect(poc.pwned()).toBe(false);
+         }
+      });
+
+      it('blocks: raw fetch -o -- value with allowAmbiguousDoubleDash', async () => {
+         const { poc, value } = await setUp();
+
+         const err = await promiseError(
+            poc.git({ unsafe: { allowAmbiguousDoubleDash: true } }).raw('fetch', '-o', '--', value)
+         );
+
+         expect(String(err)).toContain('allowUnsafePack');
+         expect(poc.pwned()).toBe(false);
+      });
+   });
+
+   describe('clone with a clustered -c', () => {
+      it('blocks: clone -qc with an interpolated configuration setting', async () => {
+         const poc = await createAdvisoryContext();
+         const source = await poc.source();
+
+         for (const options of [{}, { strict: true }]) {
+            const err = await promiseError(
+               poc.git(options).cmd`clone -qc ${`core.sshCommand=${poc.touch}`} ${source} dest`
+            );
+
+            expect(String(err)).toContain('configuration keys must be written literally');
             expect(poc.pwned()).toBe(false);
          }
       });

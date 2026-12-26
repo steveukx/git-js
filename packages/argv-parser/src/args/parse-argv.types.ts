@@ -51,6 +51,26 @@ export interface ParsedConfigActivity {
 }
 
 /**
+ * - `clustered-short-option`: single-letter options written together after one `-`, for example `-qc`
+ * - `option-after-double-dash`: an argument starting with `-` after the `--` that ends the options
+ * - `repeated-double-dash`: a `--` after the one that ends the options
+ */
+export type ArgvSmellType =
+   | 'clustered-short-option'
+   | 'option-after-double-dash'
+   | 'repeated-double-dash';
+
+/**
+ * A pattern in the arguments that isn't necessarily wrong, but is a common sign of untrusted data
+ * being read by `git` as something other than what was intended.
+ */
+export interface ArgvSmell {
+   type: ArgvSmellType;
+   /** Each argument after the sub-command that matched */
+   tokens: string[];
+}
+
+/**
  * Fully parsed representation of a set of varargs to be passed into the `git` child process.
  */
 export interface ParsedArgv {
@@ -80,4 +100,10 @@ export interface ParsedArgv {
     * Attack vectors discovered in the arguments
     */
    readonly vulnerabilities: Vulnerability[];
+
+   /**
+    * Patterns in the arguments after the sub-command that are often a sign of untrusted data, one
+    * entry per type found
+    */
+   smells: ArgvSmell[];
 }

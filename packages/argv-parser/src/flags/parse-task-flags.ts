@@ -1,13 +1,29 @@
+import type { ArgvSmell, ArgvSmellType } from '../args/parse-argv.types';
 import { getFlagSpecForTask } from '../tokens/flag-specs';
+import { mayTakeNextToken } from '../tokens/may-take-next-token';
 import { expandToken } from '../tokens/token-expander';
 import type { Flag } from './flags.helpers';
 import { forwardsArgumentsTo } from './forwarding-tasks';
+
+/**
+ * A `--` written straight after an option that may take it as its value, so `git` may read the
+ * arguments after it as options.
+ */
+export interface AmbiguousDoubleDash {
+   option: string;
+   tokens: string[];
+}
 
 type TaskFlags = {
    flags: Flag[];
    positionals: string[];
    pathspecs: string[];
+   smells: ArgvSmell[];
+   ambiguousDoubleDash?: AmbiguousDoubleDash;
 };
+
+/** Two or more letters after a single `-`, for example `-qc` (and not `-n5` or `-U3`) */
+const CLUSTERED_SHORT_OPTION = /^-[a-z]{2}/i;
 
 export function parseTaskFlags(
    tokens: readonly string[],
@@ -17,6 +33,13 @@ export function parseTaskFlags(
    const spec = getFlagSpecForTask(task);
    const positionals: string[] = [];
    const pathspecs: string[] = [];
+   const smells = new Map<ArgvSmellType, string[]>();
+   const smell = (type: ArgvSmellType, token: string) =>
+      smells.set(type, [...(smells.get(type) ?? []), token]);
+
+   /** the option before the current token may take it as its value */
+   let optionBefore: string | undefined;
+   let ambiguousDoubleDash: AmbiguousDoubleDash | undefined;
 
    let i = 0;
    while (i < tokens.length) {
@@ -24,13 +47,31 @@ export function parseTaskFlags(
 
       if (raw === '--') {
          pathspecs.push(...tokens.slice(i + 1));
+         for (const path of pathspecs) {
+            if (path === '--') {
+               smell('repeated-double-dash', path);
+            } else if (isOptionLike(path)) {
+               smell('option-after-double-dash', path);
+            }
+         }
+         if (optionBefore !== undefined) {
+            const options = pathspecs.filter(isOptionLike);
+            if (options.length) {
+               ambiguousDoubleDash = { option: optionBefore, tokens: options };
+            }
+         }
          break;
       }
 
       if (!raw.startsWith('-') || raw.length < 2) {
          positionals.push(raw);
+         optionBefore = undefined;
          i++;
          continue;
+      }
+
+      if (CLUSTERED_SHORT_OPTION.test(raw)) {
+         smell('clustered-short-option', raw);
       }
 
       const parsed = expandToken(raw, spec);
@@ -53,14 +94,16 @@ export function parseTaskFlags(
          flags.push(flag);
       }
 
+      optionBefore = next === i + 1 && mayTakeNextToken(raw, task) ? raw : undefined;
       i = next;
    }
 
-   // some sub-commands (such as `git pull`) append these to another command without a `--`, so
-   // any that start with `-` are options as far as `git` is concerned and are analysed as such
-   if (forwardsArgumentsTo(task, positionals)) {
+   // some sub-commands (such as `git pull`) append these to another command without a `--`, and
+   // a `--` that may be an option's value may not end the options, so any that start with `-` are
+   // (or may be) options as far as `git` is concerned and are analysed as such
+   if (ambiguousDoubleDash || forwardsArgumentsTo(task, positionals)) {
       for (const path of pathspecs) {
-         if (path.startsWith('-') && path.length > 1) {
+         if (isOptionLike(path)) {
             for (const token of expandToken(path, spec)) {
                flags.push({
                   name: token.name,
@@ -73,7 +116,17 @@ export function parseTaskFlags(
       }
    }
 
-   return { flags, positionals, pathspecs };
+   return {
+      flags,
+      positionals,
+      pathspecs,
+      smells: [...smells].map(([type, tokens]) => ({ type, tokens })),
+      ambiguousDoubleDash,
+   };
+}
+
+function isOptionLike(token: string) {
+   return token.startsWith('-') && token.length > 1 && token !== '--';
 }
 
 /**
