@@ -21,9 +21,16 @@ describe('parse-paths', () => {
 
    it('does not treat a -- consumed as a switch value as a separator', () => {
       // -m absorbs '--' as its message
-      const { flags, paths } = parseArgv('commit', '-m', '--', pathspec('file-a'));
+      const { flags, paths } = parseArgv('commit', '-m', '--', 'file-a', '--', 'file-b');
       expect(flags).toContainEqual(aParsedFlag('-m', '--'));
-      expect(paths).toEqual(['file-a']);
+      expect(paths).toEqual(['file-b']);
+   });
+
+   it('reads pathspec() values where git receives them, after the --', () => {
+      // git receives `commit -m -- file-a`, so -m absorbs the '--' added before the pathspec
+      const { flags, paths } = parseArgv('commit', '-m', pathspec('file-a'));
+      expect(flags).toContainEqual(aParsedFlag('-m', '--'));
+      expect(paths).toEqual([]);
    });
 
    it('unwraps pathspec() objects before the separator', () => {
