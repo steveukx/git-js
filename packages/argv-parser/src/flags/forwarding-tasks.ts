@@ -22,6 +22,14 @@ const FORWARDING_TASKS = new Map([
    ['subtree push', 'push'],
 ]);
 
+/** The `task`, then the `task` with each of the words that may be its sub-command */
+function* taskNames(task: string, positionals: readonly string[]) {
+   yield task;
+   for (const word of positionals) {
+      yield `${task} ${word}`;
+   }
+}
+
 /** The `git` command that `task` forwards its arguments to, if any */
 export function forwardsArgumentsTo(
    task: string | null | undefined,
@@ -31,9 +39,14 @@ export function forwardsArgumentsTo(
       return;
    }
 
-   return [task, ...positionals.map((word) => `${task} ${word}`)]
-      .map((name) => FORWARDING_TASKS.get(name))
-      .find(Boolean);
+   for (const name of taskNames(task, positionals)) {
+      const forwardsTo = FORWARDING_TASKS.get(name);
+      if (forwardsTo) {
+         return forwardsTo;
+      }
+   }
+
+   return;
 }
 
 /**
