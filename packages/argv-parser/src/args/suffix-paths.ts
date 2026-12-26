@@ -25,7 +25,7 @@ export function suffixPaths(tokens: readonly unknown[]): string[] {
          break;
       }
 
-      prefix.push(token as string);
+      prefix.push(String(token));
    }
 
    return suffix ? [...prefix, '--', ...suffix.map(String)] : prefix;
