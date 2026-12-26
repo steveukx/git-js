@@ -3,7 +3,7 @@ import { getFlagSpecForTask } from '../tokens/flag-specs';
 import { mayTakeNextToken } from '../tokens/may-take-next-token';
 import { expandToken } from '../tokens/token-expander';
 import type { Flag } from './flags.helpers';
-import { forwardsArgumentsToFetch } from './forwarding-tasks';
+import { forwardsArgumentsTo } from './forwarding-tasks';
 
 /**
  * A `--` written straight after an option that may take it as its value, so `git` may read the
@@ -98,10 +98,10 @@ export function parseTaskFlags(
       i = next;
    }
 
-   // `git pull` / `git remote update` append these to the `git fetch` they run without a `--`, and
+   // some sub-commands (such as `git pull`) append these to another command without a `--`, and
    // a `--` that may be an option's value may not end the options, so any that start with `-` are
    // (or may be) options as far as `git` is concerned and are analysed as such
-   if (ambiguousDoubleDash || forwardsArgumentsToFetch(task, positionals)) {
+   if (ambiguousDoubleDash || forwardsArgumentsTo(task, positionals)) {
       for (const path of pathspecs) {
          if (isOptionLike(path)) {
             for (const token of expandToken(path, spec)) {
