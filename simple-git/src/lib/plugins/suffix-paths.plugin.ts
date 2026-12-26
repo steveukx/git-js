@@ -24,6 +24,6 @@ export function suffixPathsPlugin(): SimpleGitPlugin<'spawn.args'> {
 
 function hasOptionLikePathSpec(data: readonly unknown[]) {
    return data.some(
-      (item) => isPathSpec(item) && toPaths(item).some((path) => path.startsWith('-'))
+      (item) => isPathSpec(item) && toPaths(item).some((path) => String(path).startsWith('-'))
    );
 }
