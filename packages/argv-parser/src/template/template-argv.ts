@@ -1,6 +1,6 @@
 import { isPathSpec, toPaths } from '@simple-git/args-pathspec';
 
-import { forwardsArgumentsToFetch } from '../flags/forwarding-tasks';
+import { forwardsArgumentsTo } from '../flags/forwarding-tasks';
 import { GLOBAL } from '../tokens/flag-specs';
 import { mayTakeNextToken } from '../tokens/may-take-next-token';
 import { TemplateValue } from './template-values';
@@ -280,9 +280,9 @@ export function templateArgv(
    /** a literal `--` was (or may have been) read by git as the value of an option */
    let doubleDashIsOptionValue = false;
 
-   /** literal arguments after the sub-command, used to detect `remote update` */
+   /** literal arguments after the sub-command, used to detect sub-commands such as `remote update` */
    const taskPositionals: string[] = [];
-   const forwardsToFetch = () => forwardsArgumentsToFetch(task, taskPositionals);
+   const forwardsTo = () => forwardsArgumentsTo(task, taskPositionals);
 
    for (const parts of tokenise(strings, values)) {
       const literalOnly = parts.every((part) => !('value' in part));
@@ -365,12 +365,12 @@ export function templateArgv(
 
          if (isPathSpec(value)) {
             if (
-               (forwardsToFetch() || doubleDashIsOptionValue) &&
+               (forwardsTo() || doubleDashIsOptionValue) &&
                toPaths(value).some((path) => String(path).startsWith('-'))
             ) {
                fail(
-                  forwardsToFetch()
-                     ? `pathspec value ${describe(value)} would be read as an option, "git ${task}" passes the arguments after "--" to "git fetch"`
+                  forwardsTo()
+                     ? `pathspec value ${describe(value)} would be read as an option, "git ${task}" passes the arguments after "--" to "git ${forwardsTo()}"`
                      : `pathspec value ${describe(value)} would be read as an option, an earlier "--" is the value of an option rather than the end of the options`
                );
             }
@@ -391,9 +391,9 @@ export function templateArgv(
                         : `interpolated value ${describe(text)} would be read as an option, values that may start with "-" must follow "--" or be wrapped with pathspec()`
                   );
                }
-               if (text.startsWith('-') && forwardsToFetch()) {
+               if (text.startsWith('-') && forwardsTo()) {
                   fail(
-                     `interpolated value ${describe(text)} would be read as an option, "git ${task}" passes the arguments after "--" to "git fetch"`
+                     `interpolated value ${describe(text)} would be read as an option, "git ${task}" passes the arguments after "--" to "git ${forwardsTo()}"`
                   );
                }
                argv.push(text);
@@ -425,7 +425,7 @@ export function templateArgv(
          }
       }
 
-      if (firstValueAt === 0 && token.startsWith('-') && (!afterDoubleDash || forwardsToFetch())) {
+      if (firstValueAt === 0 && token.startsWith('-') && (!afterDoubleDash || forwardsTo())) {
          fail(`interpolated value ${describe(token)} would be read as an option`);
       }
 

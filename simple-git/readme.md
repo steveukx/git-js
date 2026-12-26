@@ -306,8 +306,8 @@ Note: as of version 3.33.0, `repoPath` and `localPath` are passed to `git` as "p
      `pathspec()`. Pass option values as `--option=${value}`.
    - a literal `--` only ends the options when `git` can't read it as the value of the option before it
      (`commit -m -- ${value}` uses `--` as the message), and never for `pull`, `remote update` or
-     `subtree add` / `subtree pull`, which pass the arguments after `--` to `git fetch`. Values starting
-     with `-` are rejected in both cases.
+     `subtree add` / `subtree pull` / `subtree push`, which pass the arguments after `--` to `git fetch` or
+     `git push`. Values starting with `-` are rejected in both cases.
    - configuration keys must be written literally: `-c user.name=${name}` is allowed, `-c ${setting}` isn't
    - values that select a remote helper transport (`ext::...`, `fd::...`) are rejected wherever `git` may read
      them as a repository, including when literal text joins values into one (`${host}:${path}` with `fd` and
