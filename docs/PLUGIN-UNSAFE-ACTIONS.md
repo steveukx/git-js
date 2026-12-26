@@ -797,6 +797,8 @@ The `allowUnsafeExec` category also applies to options and configuration that ru
 - the `--to-cmd`, `--cc-cmd`, `--header-cmd` and `--sendmail-cmd` options of `git send-email`
 - the `-x` / `--extcmd` options of `git difftool`
 - the `gc.recentObjectsHook` configuration key, run by `git gc` and `git repack` while pruning
+- `git bisect run <cmd>`, which runs the command on each commit tested
+- `git submodule foreach <cmd>`, which runs the command in each submodule
 
 `git send-email` reads its options with Perl's `Getopt::Long` rather than `git`'s own option parser, so it accepts
 abbreviations even when [abbreviated options](#abbreviated-options) are disabled. Abbreviated forms of its options
