@@ -332,7 +332,7 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
             ) {
                fail(
                   forwardsTask
-                     ? `pathspec value ${describe(value)} would be read as an option, "git ${task}" passes the arguments after "--" to "git ${(forwardsTask)}"`
+                     ? `pathspec value ${describe(value)} would be read as an option, "git ${task}" passes the arguments after "--" to "git ${forwardsTask}"`
                      : `pathspec value ${describe(value)} would be read as an option, an earlier "--" is the value of an option rather than the end of the options`
                );
             }
@@ -357,7 +357,7 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
                   }
                   if (forwardsTask) {
                      fail(
-                        `interpolated value ${describe(text)} would be read as an option, "git ${task}" passes the arguments after "--" to "git ${(forwardsTask)}"`
+                        `interpolated value ${describe(text)} would be read as an option, "git ${task}" passes the arguments after "--" to "git ${forwardsTask}"`
                      );
                   }
                }
