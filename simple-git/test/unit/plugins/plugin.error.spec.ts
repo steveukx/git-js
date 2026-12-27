@@ -2,7 +2,14 @@ import { promiseError } from '@kwsites/promise-result';
 import { describe, expect, it, vi } from 'vitest';
 
 import { GitError } from '../../..';
-import { assertGitError, closeWithError, closeWithSuccess, newSimpleGit } from '../__fixtures__';
+import {
+   assertGitError,
+   closeWithError,
+   closeWithSuccess,
+   newSimpleGit,
+   theChildProcess,
+   wait,
+} from '../__fixtures__';
 
 describe('errorDetectionPlugin', () => {
    it('can throw with custom content', async () => {
@@ -24,6 +31,17 @@ describe('errorDetectionPlugin', () => {
          stdOut: [expect.any(Buffer)],
       });
       assertGitError(await promiseError(git), 'FAIL');
+   });
+
+   it('throws when the process is terminated without an exit code', async () => {
+      const git = newSimpleGit().raw('foo');
+      await wait();
+
+      const proc = theChildProcess();
+      proc.$emit('exit', null);
+      proc.$emit('close', null);
+
+      assertGitError(await promiseError(git), '');
    });
 
    it('can ignore errors that would otherwise throw', async () => {
