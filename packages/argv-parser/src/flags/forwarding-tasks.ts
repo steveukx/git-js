@@ -2,50 +2,74 @@ import { suffixPaths } from '../args/suffix-paths';
 import { parseGlobalFlags } from './parse-global-flags';
 
 /**
- * Sub-commands that run `git fetch` with their remaining arguments appended without a `--`, so an
- * argument after `--` (or a `pathspec()` that is moved there) is read by `git fetch` as an option.
- * Each maps to the first positionals it applies to, or an empty set for every invocation of the task:
+ * Sub-commands that run another `git` command with their remaining arguments appended without a `--`, and the
+ * command they run. An argument after `--` (or a `pathspec()` that is moved there) is read by that command as
+ * an option:
  *
  * - `git pull <remote> -- <args>` runs `git fetch <remote> <args>`
  * - `git remote update -- <args>` runs `git fetch ... <args>`
- * - `git subtree add` / `git subtree pull` run `git fetch <args>`, so the `<repository>` argument
- *   (and anything after it) is passed to `git fetch` positionally
+ * - `git subtree add|pull -- <repository> <ref>` runs `git fetch <repository> <ref>`
+ * - `git subtree push -- <repository> <ref>` runs `git push <repository> <commit>:refs/heads/<ref>`
+ *
+ * A sub-command word is matched at any position, not just as the first positional, as an earlier
+ * argument may be the value of an option (`git subtree -P vendor add`, `git remote --verbose update`).
  */
-const FORWARD_FETCHES: Record<string, ReadonlySet<string>> = {
-   pull: new Set(),
-   remote: new Set(['update']),
-   subtree: new Set(['add', 'pull']),
-};
+const FORWARDING_TASKS = new Map([
+   ['pull', 'fetch'],
+   ['remote update', 'fetch'],
+   ['subtree add', 'fetch'],
+   ['subtree pull', 'fetch'],
+   ['subtree push', 'push'],
+]);
 
-export function forwardsArgumentsToFetch(
+/** The `task`, then the `task` with each of the words that may be its sub-command */
+function* taskNames(task: string, positionals: readonly string[]) {
+   yield task;
+   for (const word of positionals) {
+      yield `${task} ${word}`;
+   }
+}
+
+/** The `git` command that `task` forwards its arguments to, if any */
+export function forwardsArgumentsTo(
    task: string | null | undefined,
    positionals: readonly string[]
-): boolean {
-   const firstPositionals = task ? FORWARD_FETCHES[task] : undefined;
-   return (
-      !!firstPositionals && (firstPositionals.size === 0 || firstPositionals.has(positionals[0]))
-   );
+): string | undefined {
+   if (!task) {
+      return;
+   }
+
+   for (const name of taskNames(task, positionals)) {
+      const forwardsTo = FORWARDING_TASKS.get(name);
+      if (forwardsTo) {
+         return forwardsTo;
+      }
+   }
+
+   return;
 }
 
 /**
- * Whether the `git` command built from `tokens` forwards the arguments after `--` to `git fetch`,
- * where any that start with `-` are read as options.
+ * The `git` command (for example `fetch`) that the arguments after `--` are forwarded to, where any that
+ * start with `-` are read as options. `undefined` when they aren't forwarded.
  */
-export function forwardsPathsAsOptions(...args: readonly unknown[]): boolean {
+export function forwardsPathsTo(...args: readonly unknown[]): string | undefined {
    const tokens = suffixPaths(args);
    const { taskIndex } = parseGlobalFlags(tokens);
    if (taskIndex >= tokens.length) {
-      return false;
+      return;
    }
 
-   const task = String(tokens[taskIndex]).toLowerCase();
+   const task = tokens[taskIndex].toLowerCase();
    const end = tokens.indexOf('--', taskIndex + 1);
-   const firstPositional = tokens
+   const positionals = tokens
       .slice(taskIndex + 1, end < 0 ? undefined : end)
-      .find((token) => !token.startsWith('-'));
+      .filter((token) => !token.startsWith('-'));
 
-   return forwardsArgumentsToFetch(
-      task,
-      firstPositional === undefined ? [] : [String(firstPositional)]
-   );
+   return forwardsArgumentsTo(task, positionals);
+}
+
+/** Whether the arguments after `--` are forwarded to another `git` command, see `forwardsPathsTo` */
+export function forwardsPathsAsOptions(...args: readonly unknown[]): boolean {
+   return !!forwardsPathsTo(...args);
 }
