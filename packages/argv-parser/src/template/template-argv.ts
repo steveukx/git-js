@@ -323,15 +323,16 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
       // a standalone value: `${value}`
       if (parts.length === 1) {
          const { value } = parts[0];
+         const forwardsTask = forwardsTo();
 
          if (isPathSpec(value)) {
             if (
-               (forwardsTo() || doubleDashIsOptionValue) &&
+               (forwardsTask || doubleDashIsOptionValue) &&
                toPaths(value).some((path) => String(path).startsWith('-'))
             ) {
                fail(
-                  forwardsTo()
-                     ? `pathspec value ${describe(value)} would be read as an option, "git ${task}" passes the arguments after "--" to "git ${forwardsTo()}"`
+                  forwardsTask
+                     ? `pathspec value ${describe(value)} would be read as an option, "git ${task}" passes the arguments after "--" to "git ${(forwardsTask)}"`
                      : `pathspec value ${describe(value)} would be read as an option, an earlier "--" is the value of an option rather than the end of the options`
                );
             }
@@ -345,18 +346,22 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
                if (mayNameRepository(task)) {
                   rejectTransport(text);
                }
-               if (text.startsWith('-') && !afterDoubleDash) {
-                  fail(
-                     doubleDashIsOptionValue
-                        ? `interpolated value ${describe(text)} would be read as an option, the earlier "--" is the value of an option rather than the end of the options, write "--" after a non-option argument or use "--option=\${value}"`
-                        : `interpolated value ${describe(text)} would be read as an option, values that may start with "-" must follow "--" or be wrapped with pathspec()`
-                  );
+
+               if (text.startsWith('-')) {
+                  if (!afterDoubleDash) {
+                     fail(
+                        doubleDashIsOptionValue
+                           ? `interpolated value ${describe(text)} would be read as an option, the earlier "--" is the value of an option rather than the end of the options, write "--" after a non-option argument or use "--option=\${value}"`
+                           : `interpolated value ${describe(text)} would be read as an option, values that may start with "-" must follow "--" or be wrapped with pathspec()`
+                     );
+                  }
+                  if (forwardsTask) {
+                     fail(
+                        `interpolated value ${describe(text)} would be read as an option, "git ${task}" passes the arguments after "--" to "git ${(forwardsTask)}"`
+                     );
+                  }
                }
-               if (text.startsWith('-') && forwardsTo()) {
-                  fail(
-                     `interpolated value ${describe(text)} would be read as an option, "git ${task}" passes the arguments after "--" to "git ${forwardsTo()}"`
-                  );
-               }
+
                argv.push(text);
             }
          }
