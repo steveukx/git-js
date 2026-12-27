@@ -136,7 +136,7 @@ function mayTakeNextToken(token: string, task: string): boolean {
       return true;
    }
 
-   return [...token.slice(1)].some((char) => !spec.short.has(char)) || last.needsNext;
+   return last.needsNext || [...token.slice(1)].some((char) => !spec.short.has(char));
 }
 
 function fail(message: string): never {
@@ -157,6 +157,12 @@ export function isTemplateStringsArray(strings: unknown): strings is TemplateStr
 
 function describe(value: unknown) {
    return JSON.stringify(String(value));
+}
+
+function* valuesToString(value: unknown | unknown[]) {
+   for (const item of Array.isArray(value) ? value : [value]) {
+      yield valueToString(item);
+   }
 }
 
 /**
@@ -339,10 +345,10 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
             if (mayNameRepository(task)) {
                toPaths(value).forEach(rejectTransport);
             }
+
             argv.push(value);
          } else {
-            for (const item of Array.isArray(value) ? value : [value]) {
-               const text = valueToString(item);
+            for (const text of valuesToString(value)) {
                if (mayNameRepository(task)) {
                   rejectTransport(text);
                }
