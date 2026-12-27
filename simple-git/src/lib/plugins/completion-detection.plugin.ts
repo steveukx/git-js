@@ -66,6 +66,8 @@ export function completionDetectionPlugin({
          spawned.stdout?.on('data', quickClose);
          spawned.stderr?.on('data', quickClose);
          spawned.on('error', quickClose);
+         // The streams have ended by the time `close` fires, so there is no output left to wait for
+         spawned.on('close', quickClose);
 
          spawned.on('close', (code: number) => events.close(code));
          spawned.on('exit', (code: number) => events.exit(code));

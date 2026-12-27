@@ -41,6 +41,11 @@ describe('git-executor', () => {
       expect(callback).toHaveBeenCalledTimes(1);
    }
 
+   async function thenTheTaskHasCompletedAlready() {
+      expect(callback).toHaveBeenCalledTimes(1);
+      await thenTheTaskHasCompleted();
+   }
+
    async function thenTheTaskHasNotCompleted() {
       expect(callback).not.toHaveBeenCalled();
    }
@@ -49,14 +54,21 @@ describe('git-executor', () => {
       task = git.init(callback);
    }
 
-   it('with no stdErr and just a close event, terminates after a delay', async () => {
+   it('with no output and just a close event, terminates immediately', async () => {
       givenTheTaskIsAdded();
 
       await childProcessEmits('close', 0);
+      await thenTheTaskHasCompletedAlready();
+   });
+
+   it('with no output and an exit event before the close event, terminates on close', async () => {
+      givenTheTaskIsAdded();
+
+      await childProcessEmits('exit', 0);
       await thenTheTaskHasNotCompleted();
 
-      await aWhile();
-      await thenTheTaskHasCompleted();
+      await childProcessEmits('close', 0);
+      await thenTheTaskHasCompletedAlready();
    });
 
    it('with no stdErr and just an exit event, terminates after a delay', async () => {
