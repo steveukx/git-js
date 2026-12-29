@@ -161,7 +161,7 @@ function warnSmell({ type, tokens }: ArgvSmell) {
 
    warnedSmells.add(type);
    process.emitWarning(
-      `simple-git: the arguments include ${SMELL_DESCRIPTIONS[type]} (${tokens.join(', ')}). This is often a ` +
+      `simple-git: the arguments include ${SMELL_DESCRIPTIONS[type]} (${tokens.join(', ')}). This can be a ` +
          `sign of untrusted data being read by git as an option, check that it is intended.`,
       { code: 'SIMPLE_GIT_ARGUMENT_SMELL' }
    );
