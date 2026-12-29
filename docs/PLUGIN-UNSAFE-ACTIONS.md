@@ -223,12 +223,9 @@ await simpleGit({ unsafe: { allowAmbiguousDoubleDash: true } }).raw('log', '--on
 // permitted without the option: the "--" follows a non-option argument
 await simpleGit().raw('log', '--oneline', 'main', '--', '-file.txt');
 
-// throws the GitPluginError for allowUnsafePack: "-o" takes the "--", so git reads "--upload-pack" as an option
+// throws the GitPluginError for allowUnsafePack:
+// "-o" consumes the "--", so git reads "--upload-pack" as an option
 await simpleGit({ unsafe: { allowAmbiguousDoubleDash: true } })
-   .raw('fetch', '-o', '--', '--upload-pack=/custom/path');
-
-// permitted with both settings
-await simpleGit({ unsafe: { allowAmbiguousDoubleDash: true, allowUnsafePack: true } })
    .raw('fetch', '-o', '--', '--upload-pack=/custom/path');
 ```
 
