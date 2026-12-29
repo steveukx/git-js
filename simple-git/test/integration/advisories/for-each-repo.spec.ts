@@ -47,7 +47,7 @@ describe('advisories: for-each-repo runs a git command line', () => {
       expect(poc.pwned()).toBe(false);
    });
 
-   it('control: executes when the command and its configuration are allowed', async () => {
+   it('allows: executes when the command and its configuration are allowed', async () => {
       const { poc, args } = await setUp();
 
       await poc
