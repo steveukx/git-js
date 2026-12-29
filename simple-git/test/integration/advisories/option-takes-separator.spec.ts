@@ -5,6 +5,7 @@ import { chmodSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createAdvisoryContext } from './advisory-context';
+import { TaskConfigurationError } from '../../..';
 
 /**
  * Category: a `git.cmd` template where `git` reads the literal `--` as the value of an option, or reads
@@ -57,7 +58,7 @@ describe('advisories: an option before "--" takes it as its value', () => {
          for (const options of [{}, { strict: true }]) {
             const err = await promiseError(run(poc.git(options), pwn));
 
-            assertGitError(err, message);
+            assertGitError(err, message, TaskConfigurationError);
             expect(poc.pwned()).toBe(false);
          }
       });
