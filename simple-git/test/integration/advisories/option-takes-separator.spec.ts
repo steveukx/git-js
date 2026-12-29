@@ -60,38 +60,72 @@ describe('advisories: an option before "--" takes it as its value', () => {
          const poc = await createAdvisoryContext();
          const source = await poc.source();
          await poc.git().clone(source, '.');
-         return { poc, value: `--upload-pack=${poc.touch}; git-upload-pack` };
+         return { poc, pwn: `--upload-pack=${poc.touch}; git-upload-pack` };
       }
 
-      it('blocks: raw fetch -o -- value', async () => {
-         const { poc, value } = await setUp();
+      it('blocks: raw fetch -o -- pwn', async () => {
+         const { poc, pwn } = await setUp();
 
          for (const options of [{}, { strict: true }]) {
-            const err = await promiseError(poc.git(options).raw('fetch', '-o', '--', value));
+            const err = await promiseError(poc.git(options).raw('fetch', '-o', '--', pwn));
 
             assertGitError(err, 'allowAmbiguousDoubleDash');
             expect(poc.pwned()).toBe(false);
          }
       });
 
-      it('blocks: raw fetch -o -- value with allowAmbiguousDoubleDash', async () => {
-         const { poc, value } = await setUp();
+      it('blocks: raw fetch -o pathspec(pwn)', async () => {
+         const { poc, pwn } = await setUp();
+
+         for (const options of [{}, { strict: true }]) {
+            const err = await promiseError(poc.git(options).raw('fetch', '-o', pathspec(pwn)));
+
+            assertGitError(err, 'allowAmbiguousDoubleDash');
+            expect(poc.pwned()).toBe(false);
+         }
+      });
+
+      it('blocks: raw fetch pathspec(pwn) -o', async () => {
+         const { poc, pwn } = await setUp();
+
+         for (const options of [{}, { strict: true }]) {
+            const err = await promiseError(poc.git(options).raw('fetch', pathspec(pwn), '-o'));
+
+            assertGitError(err, 'allowAmbiguousDoubleDash');
+            expect(poc.pwned()).toBe(false);
+         }
+      });
+
+      it('blocks: raw fetch -o -- pwn with allowAmbiguousDoubleDash', async () => {
+         const { poc, pwn } = await setUp();
 
          const err = await promiseError(
-            poc.git({ unsafe: { allowAmbiguousDoubleDash: true } }).raw('fetch', '-o', '--', value)
+            poc.git({ unsafe: { allowAmbiguousDoubleDash: true } }).raw('fetch', '-o', '--', pwn)
          );
 
          assertGitError(err, 'allowUnsafePack');
          expect(poc.pwned()).toBe(false);
       });
 
-      it('allows: raw fetch -o -- value with allowAmbiguousDoubleDash and allowUnsafePack', async () => {
-         const { poc, value } = await setUp();
+      it('allows: raw fetch -o -- pwn with allowAmbiguousDoubleDash and allowUnsafePack', async () => {
+         const { poc, pwn } = await setUp();
 
          await promiseError(
             poc
                .git({ unsafe: { allowAmbiguousDoubleDash: true, allowUnsafePack: true } })
-               .raw('fetch', '-o', '--', value)
+               .raw('fetch', '-o', '--', pwn)
+         );
+
+         expect(poc.pwned()).toBe(true);
+      });
+
+      it('allows: raw fetch pathspec(pwn) -o with allowAmbiguousDoubleDash and allowUnsafePack', async () => {
+         const { poc, pwn } = await setUp();
+
+         await promiseError(
+            poc
+               .git({ unsafe: { allowAmbiguousDoubleDash: true, allowUnsafePack: true } })
+               .raw('fetch', pathspec(pwn), '-o')
          );
 
          expect(poc.pwned()).toBe(true);
