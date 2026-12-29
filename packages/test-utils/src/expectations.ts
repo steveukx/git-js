@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import { GitError, GitResponseError } from 'simple-git';
 
 /**

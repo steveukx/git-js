@@ -1,0 +1,8 @@
+{
+  "extends": "../../simple-git/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../.."
+  },
+  "exclude": ["node_modules"],
+  "include": ["index.ts", "src"]
+}

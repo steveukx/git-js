@@ -122,6 +122,13 @@ importers:
       simple-git:
         specifier: workspace:*
         version: link:../../simple-git
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.10
+        version: 24.13.3
+      vitest:
+        specifier: ^3
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.13.3)(supports-color@8.1.1)(tsx@4.23.12)(yaml@2.9.1)
 
   simple-git:
     dependencies:
