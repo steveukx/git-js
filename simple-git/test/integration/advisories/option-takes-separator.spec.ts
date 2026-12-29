@@ -22,32 +22,32 @@ describe('advisories: an option before "--" takes it as its value', () => {
          const poc = await createAdvisoryContext();
          const source = await poc.source();
          await poc.git().clone(source, '.');
-         return { poc, value: `--upload-pack=${poc.touch}; git-upload-pack` };
+         return { poc, pwn: `--upload-pack=${poc.touch}; git-upload-pack` };
       }
 
       it.each([
-         ['fetch -o [] --', (git: any, value: string) => git.cmd`fetch -o ${[]} -- ${value}`],
+         ['fetch -o [] -- pwn', (git: any, pwn: string) => git.cmd`fetch -o ${[]} -- ${pwn}`],
          [
-            'fetch --prune -o --',
-            (git: any, value: string) => git.cmd`fetch --prune -o -- ${value}`,
+            'fetch --prune -o -- pwn',
+            (git: any, pwn: string) => git.cmd`fetch --prune -o -- ${pwn}`,
          ],
          [
-            'fetch -o pathspec(origin) --',
-            (git: any, value: string) => git.cmd`fetch -o ${pathspec('origin')} -- ${value}`,
+            'fetch -o pathspec(origin) -- pwn',
+            (git: any, pwn: string) => git.cmd`fetch -o ${pathspec('origin')} -- ${pwn}`,
          ],
          [
-            'remote --verbose update --',
-            (git: any, value: string) => git.cmd`remote --verbose update -- ${value}`,
+            'remote --verbose update -- pwn',
+            (git: any, pwn: string) => git.cmd`remote --verbose update -- ${pwn}`,
          ],
          [
-            'subtree --squash -P vendor add --',
-            (git: any, value: string) => git.cmd`subtree --squash -P vendor add -- ${value} master`,
+            'subtree --squash -P vendor add -- pwn master',
+            (git: any, pwn: string) => git.cmd`subtree --squash -P vendor add -- ${pwn} master`,
          ],
       ])('blocks: %s', async (_name, run) => {
-         const { poc, value } = await setUp();
+         const { poc, pwn } = await setUp();
 
          for (const options of [{}, { strict: true }]) {
-            const err = await promiseError(run(poc.git(options), value));
+            const err = await promiseError(run(poc.git(options), pwn));
 
             expect(err).toBeDefined();
             expect(poc.pwned()).toBe(false);

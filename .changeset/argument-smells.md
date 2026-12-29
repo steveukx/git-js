@@ -9,7 +9,7 @@ them as options. For example `git.raw('fetch', '-o', '--', value)`. Options know
 with an `=` value, are not affected. The arguments are also checked as options, so they still need any other
 settings they use.
 
-`parseArgv` reports `smells`, patterns that are often a sign of untrusted data: clustered short options (`-qc`),
+`parseArgv` reports `smells`, patterns that can be a sign of untrusted data: clustered short options (`-qc`),
 arguments starting with `-` after `--`, and more than one `--`. simple-git emits a warning with the code
 `SIMPLE_GIT_ARGUMENT_SMELL` the first time each is seen. In `strict` mode clustered short options are blocked unless
 `unsafe.allowClusteredOptions` is enabled.
