@@ -98,12 +98,16 @@ describe('advisories: an option before "--" takes it as its value', () => {
       });
    });
 
-   describe('clone with a clustered -c', () => {
-      it('blocks: clone -qc with an interpolated configuration setting', async () => {
-         const poc = await createAdvisoryContext();
-         const source = await poc.source();
+   describe('git.cmd clone with a clustered -c', () => {
+      it.each([
+         ['non-strict', {}],
+         ['strict', { strict: true }],
+      ])(
+         'blocks: %s: git.cmd clone -qc with an interpolated configuration setting',
+         async (_name, options) => {
+            const poc = await createAdvisoryContext();
+            const source = await poc.source();
 
-         for (const options of [{}, { strict: true }]) {
             const err = await promiseError(
                poc.git(options).cmd`clone -qc ${`core.sshCommand=${poc.touch}`} ${source} dest`
             );
@@ -111,7 +115,7 @@ describe('advisories: an option before "--" takes it as its value', () => {
             expect(String(err)).toContain('configuration keys must be written literally');
             expect(poc.pwned()).toBe(false);
          }
-      });
+      );
    });
 
    describe('options read by the sub-command', () => {
