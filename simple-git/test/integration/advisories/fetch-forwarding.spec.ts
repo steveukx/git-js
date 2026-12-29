@@ -38,7 +38,7 @@ describe('advisories: arguments forwarded to git fetch', () => {
 
          const err = await promiseError(run(poc.git(), value));
 
-         expect(err).toBeDefined();
+         assertGitError(err, 'allowUnsafePack');
          expect(poc.pwned()).toBe(false);
       });
 
@@ -111,7 +111,7 @@ describe('advisories: arguments forwarded to git fetch', () => {
 
          const err = await promiseError(run(poc.git(), value));
 
-         expect(err).toBeDefined();
+         assertGitError(err, /would be read as an option.+"git fetch"/);
          expect(poc.pwned()).toBe(false);
       });
 

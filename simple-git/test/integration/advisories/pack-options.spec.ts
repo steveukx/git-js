@@ -27,7 +27,7 @@ describe('advisories: pack options', () => {
          );
 
          // `git.fetch` has its own unconditional block on `--upload-pack`
-         expect(err).toBeDefined();
+         assertGitError(err, 'git.fetch: potential exploit argument blocked');
          expect(poc.pwned()).toBe(false);
       });
 
@@ -140,7 +140,7 @@ describe('advisories: pack options', () => {
             poc.git().push(['origin', 'HEAD:refs/heads/pwn', `--receive-p=${poc.touch};`])
          );
 
-         expect(err).toBeDefined();
+         assertGitError(err, 'allowAbbreviatedOptions');
          expect(poc.pwned()).toBe(false);
       });
 
@@ -152,7 +152,7 @@ describe('advisories: pack options', () => {
             poc.git().clone(source, 'dest', [`--upload-p=${poc.touch};`])
          );
 
-         expect(err).toBeDefined();
+         assertGitError(err, 'allowUnsafePack');
          expect(poc.pwned()).toBe(false);
       });
 
