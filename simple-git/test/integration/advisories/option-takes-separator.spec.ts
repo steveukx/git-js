@@ -84,6 +84,18 @@ describe('advisories: an option before "--" takes it as its value', () => {
          expect(String(err)).toContain('allowUnsafePack');
          expect(poc.pwned()).toBe(false);
       });
+
+      it('allows: raw fetch -o -- value with allowAmbiguousDoubleDash and allowUnsafePack', async () => {
+         const { poc, value } = await setUp();
+
+         await promiseError(
+            poc
+               .git({ unsafe: { allowAmbiguousDoubleDash: true, allowUnsafePack: true } })
+               .raw('fetch', '-o', '--', value)
+         );
+
+         expect(poc.pwned()).toBe(true);
+      });
    });
 
    describe('clone with a clustered -c', () => {
