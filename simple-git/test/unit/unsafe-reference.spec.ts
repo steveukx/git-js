@@ -115,6 +115,15 @@ const rows: Row[] = [
    },
    { args: ['difftool', '-x', 'meld', 'HEAD'], default: { unsafe: ['allowUnsafeExec'] } },
    { args: ['difftool', '--extcmd=meld', 'HEAD'], default: { unsafe: ['allowUnsafeExec'] } },
+   { args: ['bisect', 'run', 'npm', 'test'], default: { unsafe: ['allowUnsafeExec'] } },
+   { args: ['bisect', 'view', '--stat'] },
+   { args: ['bisect', 'view', 'status'], default: { unsafe: ['allowUnsafeExec'] } },
+   { args: ['bisect', 'visualize', 'status'], default: { unsafe: ['allowUnsafeExec'] } },
+   { args: ['submodule', 'foreach', 'git pull'], default: { unsafe: ['allowUnsafeExec'] } },
+   {
+      args: ['submodule--helper', 'foreach', 'git pull'],
+      default: { unsafe: ['allowUnsafeExec'] },
+   },
    {
       args: ['send-email', '--to-cmd=./recipients.sh', '0001.patch'],
       default: { unsafe: ['allowUnsafeExec'] },
