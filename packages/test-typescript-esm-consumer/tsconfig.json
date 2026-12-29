@@ -5,7 +5,8 @@
     "moduleResolution": "node16",
     "noEmit": false,
     "allowSyntheticDefaultImports": true,
-    "baseUrl": ".",
+    "types": ["node"],
+    "rootDir": "test-types",
     "outDir": "dist"
   },
   "include": ["test-types/*"]

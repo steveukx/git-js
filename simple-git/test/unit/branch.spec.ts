@@ -1,4 +1,4 @@
-import type { BranchSingleDeleteResult, BranchSummary, SimpleGit } from 'src/typings';
+import type { BranchSingleDeleteResult, BranchSummary, SimpleGit } from '../../src/typings';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 import { parseBranchSummary } from '../../src/lib/parsers/parse-branch';

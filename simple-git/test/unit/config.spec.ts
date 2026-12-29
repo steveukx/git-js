@@ -1,4 +1,4 @@
-import type { SimpleGit } from 'src/typings';
+import type { SimpleGit } from '../../src/typings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GitConfigScope } from '../..';

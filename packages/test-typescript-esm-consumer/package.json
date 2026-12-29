@@ -12,7 +12,7 @@
     "simple-git": "workspace:*"
   },
   "devDependencies": {
-    "typescript": "^5.7.3",
+    "typescript": "^7.1.2",
     "@types/node": "^24.0.10"
   }
 }

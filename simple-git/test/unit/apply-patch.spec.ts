@@ -1,5 +1,5 @@
 import { promiseError } from '@kwsites/promise-result';
-import type { SimpleGit, TaskOptions } from 'src/typings';
+import type { SimpleGit, TaskOptions } from '../../src/typings';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 import {

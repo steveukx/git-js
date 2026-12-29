@@ -13,7 +13,7 @@ export const getWorkspaceVersion = async (packageName: string) => {
 async function getVersions(): Promise<Record<string, string>> {
    const workspaces = JSON.parse(
       await execP('pnpm', ['list', '-r', '--depth', '-1', '--json'])
-   ).map(({ name, version }) => [name, version]);
+   ).map(({ name, version }: { name: string; version: string }) => [name, version]);
 
    return Object.fromEntries(workspaces);
 }

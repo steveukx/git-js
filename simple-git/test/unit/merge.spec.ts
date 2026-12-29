@@ -1,5 +1,5 @@
 import { promiseError } from '@kwsites/promise-result';
-import type { MergeResult, SimpleGit, SimpleGitTaskCallback } from 'src/typings';
+import type { MergeResult, SimpleGit, SimpleGitTaskCallback } from '../../src/typings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TaskConfigurationError } from '../..';
@@ -31,7 +31,7 @@ describe('merge', () => {
       });
 
       it('mergeFromTo', async () => {
-         git.mergeFromTo('aaa', 'bbb', vi.fn());
+         git.mergeFromTo('aaa', 'bbb', vi.fn<() => void>());
          await closeWithSuccess();
 
          assertExecutedCommands('merge', 'aaa', 'bbb');

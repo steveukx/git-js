@@ -1,4 +1,4 @@
-import type { InitResult, SimpleGit } from 'src/typings';
+import type { InitResult, SimpleGit } from '../../src/typings';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 import { InitSummary } from '../../src/lib/responses/InitSummary';

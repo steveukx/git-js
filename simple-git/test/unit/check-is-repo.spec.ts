@@ -1,5 +1,5 @@
 import { promiseError } from '@kwsites/promise-result';
-import type { SimpleGit } from 'src/typings';
+import type { SimpleGit } from '../../src/typings';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 import { CheckRepoActions } from '../../src/lib/tasks/check-is-repo';

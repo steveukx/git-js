@@ -252,7 +252,7 @@ describe('diff', () => {
       });
 
       it('diffSummary - single option', async () => {
-         git.diffSummary('opt-a' as any, vi.fn());
+         git.diffSummary('opt-a' as any, vi.fn<() => void>());
          await closeWithSuccess(diffSummarySingleFile().stdOut);
          assertExecutedCommands('diff', '--stat=4096', 'opt-a');
       });
