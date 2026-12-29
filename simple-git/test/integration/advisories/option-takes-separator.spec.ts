@@ -26,30 +26,38 @@ describe('advisories: an option before "--" takes it as its value', () => {
       }
 
       it.each([
-         ['fetch -o [] -- pwn', (git: any, pwn: string) => git.cmd`fetch -o ${[]} -- ${pwn}`],
+         [
+            'fetch -o [] -- pwn',
+            (git: any, pwn: string) => git.cmd`fetch -o ${[]} -- ${pwn}`,
+            'the earlier "--" is the value of an option',
+         ],
          [
             'fetch --prune -o -- pwn',
             (git: any, pwn: string) => git.cmd`fetch --prune -o -- ${pwn}`,
+            'the earlier "--" is the value of an option',
          ],
          [
             'fetch -o pathspec(origin) -- pwn',
             (git: any, pwn: string) => git.cmd`fetch -o ${pathspec('origin')} -- ${pwn}`,
+            'the earlier "--" is the value of an option',
          ],
          [
             'remote --verbose update -- pwn',
             (git: any, pwn: string) => git.cmd`remote --verbose update -- ${pwn}`,
+            'passes the arguments after "--" to "git fetch"',
          ],
          [
             'subtree --squash -P vendor add -- pwn master',
             (git: any, pwn: string) => git.cmd`subtree --squash -P vendor add -- ${pwn} master`,
+            'passes the arguments after "--" to "git fetch"',
          ],
-      ])('blocks: %s', async (_name, run) => {
+      ])('blocks: %s', async (_name, run, message) => {
          const { poc, pwn } = await setUp();
 
          for (const options of [{}, { strict: true }]) {
             const err = await promiseError(run(poc.git(options), pwn));
 
-            expect(err).toBeDefined();
+            assertGitError(err, message);
             expect(poc.pwned()).toBe(false);
          }
       });
