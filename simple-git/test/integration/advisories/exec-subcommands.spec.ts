@@ -66,7 +66,7 @@ describe('advisories: sub-commands that run a command', () => {
          assertGitError(err, 'allowUnsafeExec', GitPluginError);
       });
 
-      it('control: executes when allowUnsafeExec is enabled', async () => {
+      it('allows: executes when allowUnsafeExec is enabled', async () => {
          const poc = await setUp();
 
          await promiseError(poc.git({ unsafe: { allowUnsafeExec: true } }).raw(args(poc.sentinel)));
