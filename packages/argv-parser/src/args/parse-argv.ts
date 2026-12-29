@@ -1,7 +1,7 @@
 import { collectConfigAccess } from '../config/analyse-config';
 import type { Flag } from '../flags/flags.helpers';
 import { parseGlobalFlags } from '../flags/parse-global-flags';
-import { parseTaskFlags } from '../flags/parse-task-flags';
+import { type AmbiguousDoubleDash, parseTaskFlags } from '../flags/parse-task-flags';
 import type { Vulnerability } from '../vulnerabilities/vulnerability.types';
 import { vulnerabilityAnalysis } from '../vulnerabilities/vulnerability-analysis';
 import type { ParsedArgv, ParsedFlag } from './parse-argv.types';
@@ -19,7 +19,11 @@ export function parseArgv(...args: readonly unknown[]): ParsedArgv {
    const task = taskIndex < tokens.length ? String(tokens[taskIndex]).toLowerCase() : null;
    const taskTokens = task !== null ? tokens.slice(taskIndex + 1) : [];
 
-   const { positionals, pathspecs } = parseTaskFlags(taskTokens, task, flags);
+   const { positionals, pathspecs, smells, ambiguousDoubleDash } = parseTaskFlags(
+      taskTokens,
+      task,
+      flags
+   );
    const config = collectConfigAccess(task, flags, positionals);
 
    return {
@@ -27,7 +31,19 @@ export function parseArgv(...args: readonly unknown[]): ParsedArgv {
       flags: flags.map(toParsedFlag),
       paths: pathspecs,
       config,
-      vulnerabilities: vulnerabilityList(vulnerabilityAnalysis(task, flags, config)),
+      vulnerabilities: vulnerabilityList([
+         ...(ambiguousDoubleDash ? [ambiguousDoubleDashVulnerability(ambiguousDoubleDash)] : []),
+         ...vulnerabilityAnalysis(task, flags, config),
+      ]),
+      smells,
+   };
+}
+
+function ambiguousDoubleDashVulnerability({ option, tokens }: AmbiguousDoubleDash): Vulnerability {
+   return {
+      category: 'allowAmbiguousDoubleDash',
+      level: 'default',
+      message: `Use of ${tokens.map((token) => `"${token}"`).join(', ')} after "${option} --" is not permitted without enabling allowAmbiguousDoubleDash, "${option}" may take the "--" as its value so they may be read as options`,
    };
 }
 

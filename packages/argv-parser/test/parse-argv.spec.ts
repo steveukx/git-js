@@ -15,6 +15,7 @@ describe('full ParsedArgv shape', () => {
          paths: [],
          config: { write: [], read: [] },
          vulnerabilities: [],
+         smells: [],
       });
    });
 
@@ -25,6 +26,7 @@ describe('full ParsedArgv shape', () => {
          paths: [],
          config: { write: [], read: [] },
          vulnerabilities: [],
+         smells: [],
       });
    });
 
@@ -35,6 +37,7 @@ describe('full ParsedArgv shape', () => {
          paths: [],
          config: { write: [], read: [] },
          vulnerabilities: [],
+         smells: [],
       });
    });
 
@@ -45,6 +48,7 @@ describe('full ParsedArgv shape', () => {
          paths: [],
          config: { write: [], read: [] },
          vulnerabilities: [],
+         smells: [],
       });
    });
 
