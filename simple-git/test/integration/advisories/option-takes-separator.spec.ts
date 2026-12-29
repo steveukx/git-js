@@ -1,6 +1,6 @@
 import { pathspec } from '@simple-git/args-pathspec';
 import { promiseError } from '@kwsites/promise-result';
-import { setUpInit } from '@simple-git/test-utils';
+import { assertGitError, setUpInit } from '@simple-git/test-utils';
 import { chmodSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -69,7 +69,7 @@ describe('advisories: an option before "--" takes it as its value', () => {
          for (const options of [{}, { strict: true }]) {
             const err = await promiseError(poc.git(options).raw('fetch', '-o', '--', value));
 
-            expect(String(err)).toContain('allowAmbiguousDoubleDash');
+            assertGitError(err, 'allowAmbiguousDoubleDash');
             expect(poc.pwned()).toBe(false);
          }
       });
@@ -81,7 +81,7 @@ describe('advisories: an option before "--" takes it as its value', () => {
             poc.git({ unsafe: { allowAmbiguousDoubleDash: true } }).raw('fetch', '-o', '--', value)
          );
 
-         expect(String(err)).toContain('allowUnsafePack');
+         assertGitError(err, 'allowUnsafePack');
          expect(poc.pwned()).toBe(false);
       });
 
@@ -112,7 +112,7 @@ describe('advisories: an option before "--" takes it as its value', () => {
                poc.git(options).cmd`clone -qc ${`core.sshCommand=${poc.touch}`} ${source} dest`
             );
 
-            expect(String(err)).toContain('configuration keys must be written literally');
+            assertGitError(err, 'configuration keys must be written literally');
             expect(poc.pwned()).toBe(false);
          }
       );
