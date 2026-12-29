@@ -2,6 +2,8 @@ import { promiseError } from '@kwsites/promise-result';
 import { assertGitError } from '@simple-git/test-utils';
 import { describe, expect, it } from 'vitest';
 import { createAdvisoryContext } from './advisory-context';
+import { GitPluginError, TaskConfigurationError } from '../../..';
+import { GitConfigurationError } from '../../../src/lib/errors/git-configuration-error';
 
 /**
  * Category: custom upload / receive pack binaries supplied as task options.
@@ -27,7 +29,11 @@ describe('advisories: pack options', () => {
          );
 
          // `git.fetch` has its own unconditional block on `--upload-pack`
-         assertGitError(err, 'git.fetch: potential exploit argument blocked');
+         assertGitError(
+            err,
+            'git.fetch: potential exploit argument blocked',
+            TaskConfigurationError
+         );
          expect(poc.pwned()).toBe(false);
       });
 
@@ -140,7 +146,7 @@ describe('advisories: pack options', () => {
             poc.git().push(['origin', 'HEAD:refs/heads/pwn', `--receive-p=${poc.touch};`])
          );
 
-         assertGitError(err, 'allowAbbreviatedOptions');
+         assertGitError(err, 'allowAbbreviatedOptions', GitConfigurationError);
          expect(poc.pwned()).toBe(false);
       });
 
@@ -152,7 +158,7 @@ describe('advisories: pack options', () => {
             poc.git().clone(source, 'dest', [`--upload-p=${poc.touch};`])
          );
 
-         assertGitError(err, 'allowUnsafePack');
+         assertGitError(err, 'allowUnsafePack', GitPluginError);
          expect(poc.pwned()).toBe(false);
       });
 
