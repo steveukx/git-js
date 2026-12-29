@@ -803,6 +803,8 @@ The `allowUnsafeExec` category also applies to options and configuration that ru
 - the `-x` / `--extcmd` options of `git difftool`
 - the `gc.recentObjectsHook` configuration key, run by `git gc` and `git repack` while pruning
 - `git bisect run <cmd>`, which runs the command on each commit tested
+- `git bisect view <cmd>` and `git bisect visualize <cmd>`, which run a git command in place of `git log`. They don't
+  need `allowUnsafeExec` without a command, or with options for `git log` such as `git bisect view --stat`
 - `git submodule foreach <cmd>`, which runs the command in each submodule
 
 `git send-email` reads its options with Perl's `Getopt::Long` rather than `git`'s own option parser, so it accepts

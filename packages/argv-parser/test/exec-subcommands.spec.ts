@@ -13,6 +13,9 @@ describe('sub-commands that run a command', () => {
       [['submodule', '--quiet', 'foreach', '--recursive', 'git pull']],
       [['submodule--helper', 'foreach', 'git pull']],
       [['bisect', pathspec('x'), 'run', 'npm', 'install']],
+      [['bisect', 'view', 'submodule', 'foreach', 'git pull']],
+      [['bisect', 'visualize', 'submodule', 'foreach', 'git pull']],
+      [['bisect', pathspec('x'), 'view', 'status']],
    ])('need allowUnsafeExec: %j', (args) => {
       expect(categories(...args)).toEqual(['allowUnsafeExec']);
    });
@@ -24,6 +27,12 @@ describe('sub-commands that run a command', () => {
    it.each([
       [['bisect', 'start']],
       [['bisect', 'good', 'v1.0']],
+      [['bisect', 'good', 'view', 'status']],
+      [['bisect', 'view']],
+      [['bisect', 'view', '--stat']],
+      [['bisect', 'view', '-n', '5']],
+      [['bisect', 'visualize', '--oneline', '--', 'src']],
+      [['bisect', 'view', pathspec('src')]],
       [['submodule', 'update', '--init']],
       [['run']],
       [['log', 'foreach']],

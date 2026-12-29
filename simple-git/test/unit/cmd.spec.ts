@@ -238,6 +238,7 @@ describe('git.cmd', () => {
       it.each([
          ['bisect run', (cmd: string) => newSimpleGit().cmd`bisect run ${cmd}`],
          ['submodule foreach', (cmd: string) => newSimpleGit().cmd`submodule foreach ${cmd}`],
+         ['bisect view', (cmd: string) => newSimpleGit().cmd`bisect view submodule foreach ${cmd}`],
       ])('requires allowUnsafeExec for %s', async (_name, task) => {
          assertGitError(await promiseError(task('touch /tmp/pwned')), 'allowUnsafeExec');
          assertNoExecutedTasks();

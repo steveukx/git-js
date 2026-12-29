@@ -15,9 +15,16 @@ const EXEC_SUBCOMMANDS: Record<string, readonly string[]> = {
    'submodule--helper': ['foreach'],
 };
 
+/**
+ * `git bisect view` (or `visualize`) shows the `git log` of the commits left to test, unless its first argument isn't
+ * an option, when it runs the arguments as a git command, for example `git bisect view submodule foreach <cmd>`.
+ */
+const BISECT_VIEW = ['view', 'visualize'];
+
 export function* detectVulnerableSubcommands(
    task: null | string,
-   positionals: readonly string[]
+   positionals: readonly string[],
+   tokens: readonly string[]
 ): Generator<Vulnerability> {
    for (const word of (task && EXEC_SUBCOMMANDS[task]) || []) {
       if (positionals.includes(word)) {
@@ -27,5 +34,14 @@ export function* detectVulnerableSubcommands(
             message: `Use of ${task} ${word} is not permitted without enabling allowUnsafeExec`,
          };
       }
+   }
+
+   const [word, command] = tokens;
+   if (task === 'bisect' && BISECT_VIEW.includes(word) && command && !command.startsWith('-')) {
+      yield {
+         category: 'allowUnsafeExec',
+         level: 'default',
+         message: `Use of bisect ${word} with a command is not permitted without enabling allowUnsafeExec`,
+      };
    }
 }

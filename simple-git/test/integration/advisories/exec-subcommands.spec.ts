@@ -8,6 +8,9 @@ import { GitPluginError } from '../../..';
 /**
  * Category: sub-commands that run a command named in their arguments, `git bisect run` and
  * `git submodule foreach` (or `git submodule--helper foreach`, which `git submodule` runs).
+ *
+ * `git bisect view` (or `visualize`) shows the `git log` of the commits left to test, unless its first argument isn't
+ * an option, when it runs the arguments as a git command.
  */
 describe('advisories: sub-commands that run a command', () => {
    async function setUp() {
@@ -39,6 +42,20 @@ describe('advisories: sub-commands that run a command', () => {
          'submodule--helper foreach',
          (sentinel: string) => ['submodule--helper', 'foreach', `touch ${sentinel}`],
       ],
+      [
+         'bisect view submodule foreach',
+         (sentinel: string) => ['bisect', 'view', 'submodule', 'foreach', `touch ${sentinel} #`],
+      ],
+      [
+         'bisect visualize submodule foreach',
+         (sentinel: string) => [
+            'bisect',
+            'visualize',
+            'submodule',
+            'foreach',
+            `touch ${sentinel} #`,
+         ],
+      ],
    ])('%s', (_name, args) => {
       it('blocks: default settings', async () => {
          const poc = await setUp();
@@ -56,5 +73,22 @@ describe('advisories: sub-commands that run a command', () => {
 
          expect(poc.pwned()).toBe(true);
       });
+   });
+
+   it('blocks: git.cmd bisect view submodule foreach', async () => {
+      const poc = await setUp();
+
+      const err = await promiseError(
+         poc.git().cmd`bisect view submodule foreach ${`touch ${poc.sentinel} #`}`
+      );
+
+      expect(poc.pwned()).toBe(false);
+      assertGitError(err, 'allowUnsafeExec', GitPluginError);
+   });
+
+   it('allows: bisect view with git log options', async () => {
+      const poc = await setUp();
+
+      expect(await poc.git().raw('bisect', 'view', '--format=%s')).toContain('second');
    });
 });
