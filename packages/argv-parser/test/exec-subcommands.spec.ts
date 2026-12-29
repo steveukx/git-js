@@ -1,8 +1,9 @@
+import { pathspec } from '@simple-git/args-pathspec';
 import { describe, expect, it } from 'vitest';
 
 import { parseArgv } from '..';
 
-const categories = (...args: string[]) =>
+const categories = (...args: unknown[]) =>
    parseArgv(...args).vulnerabilities.map(({ category }) => category);
 
 describe('sub-commands that run a command', () => {
@@ -10,6 +11,8 @@ describe('sub-commands that run a command', () => {
       [['bisect', 'run', 'npm', 'test']],
       [['submodule', 'foreach', 'git pull']],
       [['submodule', '--quiet', 'foreach', '--recursive', 'git pull']],
+      [['submodule--helper', 'foreach', 'git pull']],
+      [['bisect', pathspec('x'), 'run', 'npm', 'install']],
    ])('need allowUnsafeExec: %j', (args) => {
       expect(categories(...args)).toEqual(['allowUnsafeExec']);
    });
