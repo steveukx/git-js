@@ -287,6 +287,15 @@ export interface SimpleGit extends SimpleGitBase {
    ): Response<string>;
 
    /**
+    * Add a lightweight tag at the specified commit.
+    */
+   addTag(
+      name: string,
+      commit: string,
+      callback?: SimpleGitTaskCallback<{ name: string }>
+   ): Response<{ name: string }>;
+
+   /**
     * Add a lightweight tag to the head of the current branch
     */
    addTag(
