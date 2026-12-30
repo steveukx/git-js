@@ -533,6 +533,10 @@ export interface SimpleGit extends SimpleGitBase {
     */
    diff(options?: TaskOptions, callback?: SimpleGitTaskCallback<string>): Response<string>;
 
+   /** Return the same diff as raw bytes without decoding it as UTF-8. */
+   diffBuffer(options?: TaskOptions, callback?: SimpleGitTaskCallback<Buffer>): Response<Buffer>;
+   diffBuffer(callback?: SimpleGitTaskCallback<Buffer>): Response<Buffer>;
+
    /**
     * Gets a summary of the diff for files in the repo, uses the `git diff --stat` format to calculate changes.
     *

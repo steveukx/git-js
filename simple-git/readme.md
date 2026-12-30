@@ -361,6 +361,9 @@ arguments `git.cmd` builds are still checked by the [unsafe actions](https://git
    any number of other arguments supported by [git diff](https://git-scm.com/docs/git-diff) supplied as an
    [options](#how-to-specify-options) object/array. Returns the raw `diff` output as a string.
 
+-  `.diffBuffer([ options ])` accepts the same options as `.diff()` and returns a `Buffer` so you can
+   decode the diff using the file's encoding.
+
 -  `.diffSummary([ options ])` creates a [DiffResult](https://github.com/steveukx/git-js/blob/main/simple-git/src/lib/responses/DiffSummary.ts)
    to summarise the diff for files in the repo. Uses the `--stat` format by default which can be overridden
    by passing in any of the log format commands (eg: `--numstat` or `--name-stat`) as part of the optional
