@@ -7,6 +7,7 @@ import { parseGlobalFlags } from './parse-global-flags';
  * an option:
  *
  * - `git pull <remote> -- <args>` runs `git fetch <remote> <args>`
+ * - `git remote add -f -- <name> <url>` runs `git fetch <name>`, as does a later `git fetch --all` without `-f`
  * - `git remote update -- <args>` runs `git fetch ... <args>`
  * - `git request-pull -- <start> <url>` runs `git ls-remote <url>`
  * - `git subtree add|pull -- <repository> <ref>` runs `git fetch <repository> <ref>`
@@ -17,6 +18,7 @@ import { parseGlobalFlags } from './parse-global-flags';
  */
 const FORWARDING_TASKS = new Map([
    ['pull', 'fetch'],
+   ['remote add', 'fetch'],
    ['remote update', 'fetch'],
    ['request-pull', 'ls-remote'],
    ['subtree add', 'fetch'],

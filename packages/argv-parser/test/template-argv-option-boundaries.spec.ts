@@ -27,6 +27,8 @@ describe('templateArgv option boundaries', () => {
          ['pull pathspec', () => argv`pull origin ${pathspec('--upload-pack=cmd')}`],
          ['pull -- pathspec', () => argv`pull origin -- ${pathspec('--upload-pack=cmd')}`],
          ['remote update -- value', () => argv`remote update -- ${'--upload-pack=cmd'}`],
+         ['remote add -- value', () => argv`remote add -f -m main -- ${'--upload-pack=cmd'} url`],
+         ['remote add pathspec', () => argv`remote add ${pathspec('--upload-pack=cmd', 'url')}`],
          ['remote update pathspec', () => argv`remote update ${pathspec('--prune')}`],
          ['pull -- joined value', () => argv`pull origin -- ${'--upload-pack'}=${'cmd'}`],
          ['subtree add -- value', () => argv`subtree add --prefix=p -- ${'--upload-pack=cmd'} ref`],
@@ -48,9 +50,9 @@ describe('templateArgv option boundaries', () => {
       });
 
       it('leaves other remote sub-commands and fetch unchanged', () => {
-         expect(argv`remote add -- ${'-name'} ${'https://example.com/repo.git'}`).toEqual([
+         expect(argv`remote set-url -- ${'-name'} ${'https://example.com/repo.git'}`).toEqual([
             'remote',
-            'add',
+            'set-url',
             '--',
             '-name',
             'https://example.com/repo.git',
@@ -125,6 +127,7 @@ describe('forwarded arguments', () => {
       [['pull', 'origin', 'main', pathspec('--upload-pack=cmd')]],
       [['remote', 'update', '--', '--upload-pack=cmd']],
       [['subtree', 'push', '--prefix=x', '--', '--receive-pack=cmd', 'main']],
+      [['remote', 'add', '-f', '-m', 'main', '--', '--upload-pack=cmd', 'url']],
       [['request-pull', '--', 'v1', '--upload-pack=cmd']],
       [['request-pull', '--', 'v1', '--exec=cmd']],
       [['request-pull', pathspec('v1', '--upload-pack=cmd')]],
@@ -144,7 +147,8 @@ describe('forwarded arguments', () => {
       [['subtree', 'split'], undefined],
       [['request-pull', 'v1', 'url'], 'ls-remote'],
       [['request-pull', '-p', 'v1', 'url'], 'ls-remote'],
-      [['remote', 'add', 'origin', 'url'], undefined],
+      [['remote', 'add', 'origin', 'url'], 'fetch'],
+      [['remote', 'set-url', 'origin', 'url'], undefined],
       [['fetch', 'origin'], undefined],
       [['push', 'origin'], undefined],
       [['log'], undefined],
@@ -253,7 +257,8 @@ describe('sub-command words written after an option', () => {
       [['subtree', '--squash', '-P', 'vendor', 'add'], 'fetch'],
       [['subtree', '-P', 'vendor', 'pull', 'origin'], 'fetch'],
       [['subtree', '-P', 'vendor', 'split'], undefined],
-      [['remote', 'add', 'origin', 'url', '--', 'update'], undefined],
+      [['remote', 'set-url', 'origin', 'url', '--', 'update'], undefined],
+      [['remote', '-v', 'add', '-f', '-m', 'main'], 'fetch'],
    ])('forwardsPathsTo(%j) is %s', (args, expected) => {
       expect(forwardsPathsTo(...args)).toBe(expected);
       expect(forwardsPathsAsOptions(...args)).toBe(!!expected);
