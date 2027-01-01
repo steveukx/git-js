@@ -21,6 +21,10 @@ export { type RemoteProtocol, type RemoteUrlOptions, remoteUrl } from './src/tem
 export {
    GitTemplateError,
    isTemplateStringsArray,
+   type ParsedTemplate,
+   parseTemplate,
+   type TemplateSmell,
+   type TemplateSmellType,
    templateArgv,
 } from './src/template/template-argv';
 export { type TemplateArgvValue, TemplateValue } from './src/template/template-values';

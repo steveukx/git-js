@@ -1,5 +1,4 @@
 import {
-   type ArgvSmell,
    configKeyMatcher,
    isSafeConfigKey,
    parseArgv,
@@ -11,6 +10,7 @@ import { GitPluginError } from '../errors/git-plugin-error';
 import { createLogger } from '../git-logger';
 import type { SimpleGitPluginConfig } from '../types';
 import { asArray } from '../utils';
+import { warnSmell } from '../utils/warn-smell';
 import type { SimpleGitPlugin } from './simple-git-plugin';
 
 const logger = createLogger('', 'plugin:unsafe');
@@ -23,9 +23,6 @@ const OPAQUE_ENV_KEYS = new Set(['git_config_parameters']);
 
 /** Config keys already warned about in this process, warnings are only emitted once per key. */
 const warnedConfigKeys = new Set<string>();
-
-/** Argument smells already warned about in this process, warnings are only emitted once per type. */
-const warnedSmells = new Set<ArgvSmell['type']>();
 
 export interface BlockUnsafeOperationsOptions {
    unsafe?: SimpleGitPluginConfig['unsafe'];
@@ -88,7 +85,7 @@ export function blockUnsafeOperationsPlugin({
                   );
                }
             }
-            warnSmell(smell);
+            warnSmell(smell.type, smell.tokens.join(', '));
          }
 
          for (const vulnerability of [...argv.vulnerabilities, ...environment.vulnerabilities]) {
@@ -145,26 +142,6 @@ function blockedMessage({ message, configKey, envKey }: Vulnerability) {
       return `${message} or adding "${envKey.toUpperCase()}" to the allowEnvironment option`;
    }
    return message;
-}
-
-const SMELL_DESCRIPTIONS: Record<ArgvSmell['type'], string> = {
-   'clustered-short-option': 'clustered short options',
-   'option-after-double-dash': 'arguments starting with "-" after "--"',
-   'repeated-double-dash': 'more than one "--"',
-};
-
-function warnSmell({ type, tokens }: ArgvSmell) {
-   logger(`argument smell %s: %o`, type, tokens);
-   if (warnedSmells.has(type)) {
-      return;
-   }
-
-   warnedSmells.add(type);
-   process.emitWarning(
-      `simple-git: the arguments include ${SMELL_DESCRIPTIONS[type]} (${tokens.join(', ')}). This can be a ` +
-         `sign of untrusted data being read by git as an option, check that it is intended.`,
-      { code: 'SIMPLE_GIT_ARGUMENT_SMELL' }
-   );
 }
 
 function warnUnlistedConfig(key: string) {

@@ -239,6 +239,10 @@ Some patterns in the arguments aren't necessarily wrong, but are a common sign o
 - clustered short options, for example `-qc` for `-q -c`
 - arguments starting with `-` after the `--` that ends the options
 - more than one `--`
+- in a `git.cmd` template, an array that isn't after a literal `--`, as the number of arguments depends on its length
+- in a `git.cmd` template, an empty value: an empty string, an empty array or an array containing an empty string
+
+In `strict` mode, the two `git.cmd` patterns are rejected.
 
 In `strict` mode, clustered short options are blocked, as a cluster can hide an option that takes a value (the
 `-c` in `clone -qc <key=value>`). Write each option separately, or enable `allowClusteredOptions`. Short options

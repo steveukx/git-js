@@ -61,6 +61,7 @@ function Git(options, plugins) {
    );
 
    this._trimmed = options.trimmed;
+   this._strict = options.strict === true;
 }
 
 (Git.prototype = Object.create(SimpleGitApi.prototype)).constructor = Git;

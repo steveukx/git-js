@@ -15,6 +15,11 @@ interface TokenPart {
    value?: unknown;
 }
 
+/** Whether the part is an interpolated value, which may be `undefined`, rather than literal text */
+function isInterpolated(part: TokenPart) {
+   return Object.hasOwn(part, 'value');
+}
+
 // biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the intent
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 const TRANSPORT_HELPER = /^[a-z][a-z0-9+.-]*::/i;
@@ -125,6 +130,62 @@ const GLOBAL_VALUE_FLAGS = new Set([
    ...[...GLOBAL.long].map((stem) => `--${stem}`),
 ]);
 
+/**
+ * - `array-before-double-dash` an array interpolated anywhere other than after a literal `--` that ends the
+ *   options, so the number of arguments there depends on the data
+ * - `empty-value` an empty string, an empty array or an array containing an empty string
+ */
+export type TemplateSmellType = 'array-before-double-dash' | 'empty-value';
+
+/** A pattern in the interpolated values that isn't necessarily wrong, but may not be what was intended. */
+export interface TemplateSmell {
+   type: TemplateSmellType;
+   /** The template, with a placeholder for each of the values */
+   template: string;
+}
+
+export interface ParsedTemplate {
+   argv: string[];
+   /** One entry per type found */
+   smells: TemplateSmell[];
+}
+
+function isEmptyValue(value: unknown) {
+   return value === '' || (value instanceof TemplateValue && value.value === '');
+}
+
+function* smellTypes(parts: TokenPart[], afterDoubleDash: boolean): Generator<TemplateSmellType> {
+   for (const part of parts) {
+      if (!isInterpolated(part) || isPathSpec(part.value)) {
+         continue;
+      }
+
+      const { value } = part;
+      if (Array.isArray(value) && !afterDoubleDash) {
+         yield 'array-before-double-dash';
+      }
+      if (Array.isArray(value) ? !value.length || value.some(isEmptyValue) : isEmptyValue(value)) {
+         yield 'empty-value';
+      }
+   }
+}
+
+/** The text of the template on one line, without any of the values as they may be private (or very long) */
+function describeTemplate(strings: TemplateStringsArray, values: readonly unknown[]) {
+   const placeholder = (value: unknown) => {
+      if (Array.isArray(value)) {
+         return value.length ? '[…]' : '[]';
+      }
+      return isEmptyValue(value) ? `''` : '…';
+   };
+
+   return strings
+      .map((text, i) => (i < values.length ? `${text}\${${placeholder(values[i])}}` : text))
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim();
+}
+
 function fail(message: string): never {
    throw new GitTemplateError(message);
 }
@@ -229,11 +290,20 @@ function tokenise(strings: TemplateStringsArray, values: readonly unknown[]): To
  * the caller can move them after `--`.
  */
 export function templateArgv(strings: TemplateStringsArray, values: readonly unknown[]): string[] {
+   return parseTemplate(strings, values).argv;
+}
+
+/** Build the argv in the same way as `templateArgv`, and report any smells in the interpolated values */
+export function parseTemplate(
+   strings: TemplateStringsArray,
+   values: readonly unknown[]
+): ParsedTemplate {
    if (!isTemplateStringsArray(strings)) {
       fail(`must be used as a tagged template literal`);
    }
 
    const argv: string[] = [];
+   const smells = new Set<TemplateSmellType>();
    let task: string | undefined;
    let afterDoubleDash = false;
    let previousLiteral: string | undefined;
@@ -249,7 +319,7 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
    const forwardsTo = () => forwardsArgumentsTo(task, taskPositionals);
 
    for (const parts of tokenise(strings, values)) {
-      const literalOnly = parts.every((part) => !('value' in part));
+      const literalOnly = parts.every((part) => !isInterpolated(part));
 
       if (literalOnly) {
          const token = parts.map((part) => part.text).join('');
@@ -289,7 +359,11 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
          );
       }
 
-      const startsWithLiteral = !('value' in parts[0]);
+      for (const type of smellTypes(parts, afterDoubleDash)) {
+         smells.add(type);
+      }
+
+      const startsWithLiteral = !isInterpolated(parts[0]);
       const followsConfigFlag = isConfigFlag(previousLiteral, task);
 
       if (followsConfigFlag && !startsWithLiteral) {
@@ -373,7 +447,7 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
       let token = '';
       let firstValueAt = -1;
       for (const part of parts) {
-         if ('value' in part) {
+         if (isInterpolated(part)) {
             if (Array.isArray(part.value) || isPathSpec(part.value)) {
                fail(`arrays and pathspecs must be interpolated as a standalone argument`);
             }
@@ -438,5 +512,8 @@ export function templateArgv(strings: TemplateStringsArray, values: readonly unk
       fail(`no git sub-command supplied`);
    }
 
-   return argv;
+   return {
+      argv,
+      smells: [...smells].map((type) => ({ type, template: describeTemplate(strings, values) })),
+   };
 }

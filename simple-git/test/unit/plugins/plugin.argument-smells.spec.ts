@@ -1,3 +1,5 @@
+// biome-ignore-all lint/suspicious/noTemplateCurlyInString: descriptions of templates
+
 import { promiseError } from '@kwsites/promise-result';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import {
@@ -39,6 +41,31 @@ describe('argument smells', () => {
          { code: 'SIMPLE_GIT_ARGUMENT_SMELL' },
          { code: 'SIMPLE_GIT_ARGUMENT_SMELL' },
          { code: 'SIMPLE_GIT_ARGUMENT_SMELL' },
+      ]);
+   });
+
+   it('warns once for each type of git.cmd template smell', async () => {
+      for (const run of [
+         () => newSimpleGit().cmd`log ${['main']} -- ${'a'}`,
+         () => newSimpleGit().cmd`log ${['dev']}`,
+         () => newSimpleGit().cmd`commit --message=${''}`,
+         () => newSimpleGit().cmd`add -- ${[]}`,
+         () => newSimpleGit().cmd`add -- ${['a', 'b']}`,
+      ]) {
+         const task = run();
+         await closeWithSuccess();
+         expect(await promiseError(task)).toBeUndefined();
+      }
+
+      expect(emitWarning.mock.calls).toEqual([
+         [
+            expect.stringContaining('an array before "--" (git.cmd`log ${[…]} -- ${…}`)'),
+            { code: 'SIMPLE_GIT_ARGUMENT_SMELL' },
+         ],
+         [
+            expect.stringContaining("an empty value (git.cmd`commit --message=${''}`)"),
+            { code: 'SIMPLE_GIT_ARGUMENT_SMELL' },
+         ],
       ]);
    });
 

@@ -37,6 +37,7 @@ import {
 
 export class SimpleGitApi implements SimpleGitBase {
    private _trimmed = false;
+   private _strict = false;
 
    constructor(private _executor: SimpleGitExecutor) {}
 
@@ -63,7 +64,7 @@ export class SimpleGitApi implements SimpleGitBase {
    }
 
    cmd(strings: TemplateStringsArray, ...values: unknown[]) {
-      return this._runTask(cmdTask(strings, values, this._trimmed));
+      return this._runTask(cmdTask(strings, values, this._trimmed, this._strict));
    }
 
    cwd(directory: string | { path: string; root?: boolean }) {
