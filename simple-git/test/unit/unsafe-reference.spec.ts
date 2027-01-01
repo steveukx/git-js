@@ -49,6 +49,7 @@ const rows: Row[] = [
    { args: ['checkout', '--', '-file'] },
    { args: ['-c', 'user.name=Some One', 'commit', '-m', 'message'] },
    { args: ['diff', 'main...feature'] },
+   { args: ['diff', '--cached'] },
    { args: ['config', '--get', 'user.email'] },
    { args: ['config', 'user.email', 'a@example.com'] },
    { args: ['tag', '-a', 'v1.0.0', '-m', 'release'] },

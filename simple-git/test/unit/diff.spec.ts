@@ -12,6 +12,7 @@ import {
    diffSummarySingleFile,
    like,
    newSimpleGit,
+   theChildProcess,
    wait,
 } from './__fixtures__';
 
@@ -183,6 +184,21 @@ describe('diff', () => {
          await closeWithSuccess('~~ data ~~');
          expect(await queue).toBe('~~ data ~~');
          assertExecutedCommands('diff');
+      });
+
+      it('diffBuffer - preserves Latin-1 across separate chunks', async () => {
+         const callback = vi.fn();
+         const task = git.diffBuffer(['--cached'], callback);
+         const bytes = Buffer.from('-Café\n+résumé\n', 'latin1');
+         await wait();
+         const { stdout } = theChildProcess();
+         stdout.$emit('data', bytes.subarray(0, 4));
+         stdout.$emit('data', bytes.subarray(4));
+         await closeWithSuccess();
+         const result = await task;
+         expect(result).toEqual(bytes);
+         expect(callback).toHaveBeenCalledWith(null, result);
+         assertExecutedCommands('diff', '--cached');
       });
 
       it('diff - options array', async () => {

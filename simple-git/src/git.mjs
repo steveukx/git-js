@@ -488,14 +488,26 @@ Git.prototype._catFile = function (format, args) {
    return this._runTask(task, handler);
 };
 
-Git.prototype.diff = function (options, then) {
-   const task = filterString(options)
+function diffTask(args, createTask) {
+   return filterString(args[0])
       ? configurationErrorTask(
            'git.diff: supplying options as a single string is no longer supported, switch to an array of strings'
         )
-      : straightThroughStringTask(['diff', ...getTrailingOptions(arguments)]);
+      : createTask(['diff', ...getTrailingOptions(args)]);
+}
 
-   return this._runTask(task, trailingFunctionArgument(arguments));
+Git.prototype.diff = function () {
+   return this._runTask(
+      diffTask(arguments, straightThroughStringTask),
+      trailingFunctionArgument(arguments)
+   );
+};
+
+Git.prototype.diffBuffer = function () {
+   return this._runTask(
+      diffTask(arguments, straightThroughBufferTask),
+      trailingFunctionArgument(arguments)
+   );
 };
 
 Git.prototype.diffSummary = function () {
