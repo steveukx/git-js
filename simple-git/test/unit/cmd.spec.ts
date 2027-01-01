@@ -121,6 +121,33 @@ describe('git.cmd', () => {
       });
    });
 
+   describe('strict mode', () => {
+      it.each([
+         [
+            'an array before --',
+            () => newSimpleGit({ strict: true }).cmd`log ${['main']} -- ${['a']}`,
+         ],
+         ['an empty value', () => newSimpleGit({ strict: true }).cmd`commit --message=${''}`],
+      ])('rejects %s', async (_name, task) => {
+         assertGitError(await promiseError(task()), 'strict mode', TaskConfigurationError);
+         assertNoExecutedTasks();
+      });
+
+      it('accepts an array after --', async () => {
+         await expectArgs(
+            newSimpleGit({ strict: true }).cmd`add -- ${['a', 'b']}`,
+            'add',
+            '--',
+            'a',
+            'b'
+         );
+      });
+
+      it('is not applied without strict', async () => {
+         await expectArgs(newSimpleGit().cmd`log ${['main']}`, 'log', 'main');
+      });
+   });
+
    describe('untrusted values', () => {
       it('rejects option injection read from a JSON payload', async () => {
          const { branch } = JSON.parse(`{ "branch": "-c core.sshCommand='touch /tmp/pwned'" }`);

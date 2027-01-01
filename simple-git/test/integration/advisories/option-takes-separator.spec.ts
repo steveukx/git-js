@@ -31,6 +31,7 @@ describe('advisories: an option before "--" takes it as its value', () => {
             'fetch -o [] -- pwn',
             (git: any, pwn: string) => git.cmd`fetch -o ${[]} -- ${pwn}`,
             'the earlier "--" is the value of an option',
+            'arrays can only be interpolated after a literal "--" in strict mode',
          ],
          [
             'fetch --prune -o -- pwn',
@@ -52,13 +53,13 @@ describe('advisories: an option before "--" takes it as its value', () => {
             (git: any, pwn: string) => git.cmd`subtree --squash -P vendor add -- ${pwn} master`,
             'passes the arguments after "--" to "git fetch"',
          ],
-      ])('blocks: %s', async (_name, run, message) => {
+      ])('blocks: %s', async (_name, run, message, strictMessage = message) => {
          const { poc, pwn } = await setUp();
 
-         for (const options of [{}, { strict: true }]) {
-            const err = await promiseError(run(poc.git(options), pwn));
+         for (const strict of [false, true]) {
+            const err = await promiseError(run(poc.git({ strict }), pwn));
 
-            assertGitError(err, message, TaskConfigurationError);
+            assertGitError(err, strict ? strictMessage : message, TaskConfigurationError);
             expect(poc.pwned()).toBe(false);
          }
       });
