@@ -58,6 +58,7 @@ const rows: Row[] = [
    { args: ['merge', '--no-ff', 'feature'] },
    { args: ['remote', 'add', 'upstream', 'https://example.com/repo.git'] },
    { args: ['subtree', 'push', '--prefix=vendor', 'origin', 'main'] },
+   { args: ['request-pull', 'v1.0', 'https://example.com/repo.git', 'main'] },
    { args: ['grep', '-c', 'needle'] },
    // Clustered short options, and arguments after a "--" that the option before it may take as its value
    { args: ['commit', '-am', 'message'], strict: { unsafe: ['allowClusteredOptions'] } },
@@ -95,6 +96,10 @@ const rows: Row[] = [
    },
    {
       args: ['subtree', 'push', '--prefix=vendor', '--', '--receive-pack=git-receive-pack', 'main'],
+      default: { unsafe: ['allowUnsafePack'] },
+   },
+   {
+      args: ['request-pull', '--', 'v1.0', '--upload-pack=git-upload-pack'],
       default: { unsafe: ['allowUnsafePack'] },
    },
    // Options that run a local command

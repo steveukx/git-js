@@ -125,6 +125,9 @@ describe('forwarded arguments', () => {
       [['pull', 'origin', 'main', pathspec('--upload-pack=cmd')]],
       [['remote', 'update', '--', '--upload-pack=cmd']],
       [['subtree', 'push', '--prefix=x', '--', '--receive-pack=cmd', 'main']],
+      [['request-pull', '--', 'v1', '--upload-pack=cmd']],
+      [['request-pull', '--', 'v1', '--exec=cmd']],
+      [['request-pull', pathspec('v1', '--upload-pack=cmd')]],
    ])('analyses dash-leading paths as options: %j', (args) => {
       expect(parseArgv(...args).vulnerabilities).toEqual(oneVulnerability('allowUnsafePack'));
    });
@@ -139,6 +142,8 @@ describe('forwarded arguments', () => {
       [['subtree', 'push'], 'push'],
       [['subtree', '-P', 'vendor', 'push'], 'push'],
       [['subtree', 'split'], undefined],
+      [['request-pull', 'v1', 'url'], 'ls-remote'],
+      [['request-pull', '-p', 'v1', 'url'], 'ls-remote'],
       [['remote', 'add', 'origin', 'url'], undefined],
       [['fetch', 'origin'], undefined],
       [['push', 'origin'], undefined],
@@ -213,6 +218,23 @@ describe('sub-command words written after an option', () => {
       ['a pathspec()', () => argv`subtree push --prefix=vendor ${pathspec('--force', 'main')}`],
    ])('forward to git push: %s', (_name, fn) => {
       rejects(fn, 'passes the arguments after "--" to "git push"');
+   });
+
+   it.each([
+      ['after --', () => argv`request-pull -- v1 ${'--upload-pack=cmd'}`],
+      ['array after --', () => argv`request-pull -- ${['v1', '--upload-pack=cmd']}`],
+      ['a pathspec()', () => argv`request-pull ${pathspec('v1', '--upload-pack=cmd')}`],
+   ])('request-pull forwards to git ls-remote: %s', (_name, fn) => {
+      rejects(fn, 'passes the arguments after "--" to "git ls-remote"');
+   });
+
+   it('permits values for request-pull that do not start with "-"', () => {
+      expect(argv`request-pull -- ${'v1'} ${'https://example.com/repo.git'}`).toEqual([
+         'request-pull',
+         '--',
+         'v1',
+         'https://example.com/repo.git',
+      ]);
    });
 
    it('permits values for subtree push that do not start with "-"', () => {
