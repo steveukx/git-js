@@ -15,6 +15,11 @@ interface TokenPart {
    value?: unknown;
 }
 
+/** Whether the part is an interpolated value, which may be `undefined`, rather than literal text */
+function isInterpolated(part: TokenPart) {
+   return Object.hasOwn(part, 'value');
+}
+
 // biome-ignore lint/suspicious/noControlCharactersInRegex: matching control characters is the intent
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 const TRANSPORT_HELPER = /^[a-z][a-z0-9+.-]*::/i;
@@ -151,7 +156,7 @@ function isEmptyValue(value: unknown) {
 
 function* smellTypes(parts: TokenPart[], afterDoubleDash: boolean): Generator<TemplateSmellType> {
    for (const part of parts) {
-      if (!('value' in part) || isPathSpec(part.value)) {
+      if (!isInterpolated(part) || isPathSpec(part.value)) {
          continue;
       }
 
@@ -314,7 +319,7 @@ export function parseTemplate(
    const forwardsTo = () => forwardsArgumentsTo(task, taskPositionals);
 
    for (const parts of tokenise(strings, values)) {
-      const literalOnly = parts.every((part) => !('value' in part));
+      const literalOnly = parts.every((part) => !isInterpolated(part));
 
       if (literalOnly) {
          const token = parts.map((part) => part.text).join('');
@@ -358,7 +363,7 @@ export function parseTemplate(
          smells.add(type);
       }
 
-      const startsWithLiteral = !('value' in parts[0]);
+      const startsWithLiteral = !isInterpolated(parts[0]);
       const followsConfigFlag = isConfigFlag(previousLiteral, task);
 
       if (followsConfigFlag && !startsWithLiteral) {
@@ -442,7 +447,7 @@ export function parseTemplate(
       let token = '';
       let firstValueAt = -1;
       for (const part of parts) {
-         if ('value' in part) {
+         if (isInterpolated(part)) {
             if (Array.isArray(part.value) || isPathSpec(part.value)) {
                fail(`arrays and pathspecs must be interpolated as a standalone argument`);
             }
