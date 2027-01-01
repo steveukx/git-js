@@ -1,5 +1,5 @@
 import { promiseError } from '@kwsites/promise-result';
-import { setUpInit } from '@simple-git/test-utils';
+import { assertGitError, setUpInit } from '@simple-git/test-utils';
 import { chmodSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -44,7 +44,7 @@ describe('advisories: "--" read as an option value', () => {
 
       const err = await promiseError(poc.git().cmd`commit -m ${'message'}`);
 
-      expect(err).toBeDefined();
+      assertGitError(err, 'pre-commit rejected');
       expect(hookRan()).toBe(true);
    });
 

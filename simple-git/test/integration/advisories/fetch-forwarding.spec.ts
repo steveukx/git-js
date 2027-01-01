@@ -3,6 +3,7 @@ import { promiseError } from '@kwsites/promise-result';
 import { assertGitError } from '@simple-git/test-utils';
 import { describe, expect, it } from 'vitest';
 import { createAdvisoryContext } from './advisory-context';
+import { GitPluginError, TaskConfigurationError } from '../../..';
 
 /**
  * Category: `git pull` and `git remote update` run `git fetch` with the arguments after `--` appended
@@ -38,7 +39,7 @@ describe('advisories: arguments forwarded to git fetch', () => {
 
          const err = await promiseError(run(poc.git(), value));
 
-         expect(err).toBeDefined();
+         assertGitError(err, 'allowUnsafePack', GitPluginError);
          expect(poc.pwned()).toBe(false);
       });
 
@@ -111,7 +112,7 @@ describe('advisories: arguments forwarded to git fetch', () => {
 
          const err = await promiseError(run(poc.git(), value));
 
-         expect(err).toBeDefined();
+         assertGitError(err, /would be read as an option.+"git fetch"/, TaskConfigurationError);
          expect(poc.pwned()).toBe(false);
       });
 
