@@ -3,10 +3,12 @@ import { GitError } from '../errors/git-error';
 import type { GitExecutorResult, SimpleGitPluginConfig } from '../types';
 import type { SimpleGitPlugin } from './simple-git-plugin';
 
-type TaskResult = Omit<GitExecutorResult, 'rejection'>;
+type TaskResult = Omit<GitExecutorResult, 'rejection'> & {
+   exitCode: number | null;
+};
 
 function isTaskError(result: TaskResult) {
-   return !!(result.exitCode && result.stdErr.length);
+   return result.exitCode === null || !!(result.exitCode && result.stdErr.length);
 }
 
 function getErrorMessage(result: TaskResult) {
@@ -19,7 +21,7 @@ export function errorDetectionHandler(
    errorMessage: (result: TaskResult) => Buffer | Error = getErrorMessage
 ) {
    return (error: Buffer | Error | undefined, result: TaskResult) => {
-      if ((!overwrite && error) || !isError(result)) {
+      if ((!overwrite && error) || (error && result.exitCode === null) || !isError(result)) {
          return error;
       }
 
@@ -27,7 +29,7 @@ export function errorDetectionHandler(
    };
 }
 
-function createGitError(exitCode: number, message: string) {
+function createGitError(exitCode: number | null, message: string) {
    if (exitCode === 128 && message.startsWith('fatal:')) {
       return new GitConfigurationError(message);
    }
