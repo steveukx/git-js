@@ -9,6 +9,7 @@ import config from './tasks/config';
 import countObjects from './tasks/count-objects';
 import emptyTreeCommit from './tasks/empty-tree-commit';
 import firstCommit from './tasks/first-commit';
+import forEachRepo from './tasks/for-each-repo';
 import grep from './tasks/grep';
 import { hashObjectTask } from './tasks/hash-object';
 import { initTask } from './tasks/init';
@@ -165,6 +166,7 @@ Object.assign(
    countObjects(),
    emptyTreeCommit(),
    firstCommit(),
+   forEachRepo(),
    grep(),
    interpretTrailers(),
    log(),
