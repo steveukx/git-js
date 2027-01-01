@@ -103,6 +103,10 @@ const rows: Row[] = [
       default: { unsafe: ['allowUnsafePack'] },
    },
    {
+      args: ['remote', 'rename', '--', 'origin', '--upload-pack=git-upload-pack'],
+      default: { unsafe: ['allowUnsafePack'] },
+   },
+   {
       args: ['request-pull', '--', 'v1.0', '--upload-pack=git-upload-pack'],
       default: { unsafe: ['allowUnsafePack'] },
    },
