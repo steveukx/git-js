@@ -1,5 +1,71 @@
 # Change History & Release Notes
 
+## 4.3.1
+
+### Patch Changes
+
+- 7603624: Arguments starting with `-` after a `--` that is written straight after an option are blocked unless
+  `unsafe.allowAmbiguousDoubleDash` is enabled, as the option may take the `--` as its value and `git` would then read
+  them as options. For example `git.raw('fetch', '-o', '--', value)`. Options known not to take a value, and options
+  with an `=` value, are not affected. The arguments are also checked as options, so they still need any other
+  settings they use.
+  
+  `parseArgv` reports `smells`, patterns that can be a sign of untrusted data: clustered short options (`-qc`),
+  arguments starting with `-` after `--`, and more than one `--`. simple-git emits a warning with the code
+  `SIMPLE_GIT_ARGUMENT_SMELL` the first time each is seen. In `strict` mode clustered short options are blocked unless
+  `unsafe.allowClusteredOptions` is enabled.
+  
+  `git.cmd` requires the configuration key to be written literally after a clustered `-c` on `clone`
+  (``git.cmd`clone -qc ${setting}` `` is rejected as ``git.cmd`clone -c ${setting}` `` already was).
+- 773f8cc: `git for-each-repo` now needs the new `unsafe.allowUnsafeForEachRepo` option, as it runs a git command line in
+  every repository listed in a configuration key. The command it runs is checked in the same way as a command run
+  directly, so it may need other settings too, and `parseArgv` reports its configuration, vulnerabilities and smells
+  as part of the result.
+  
+  The new `git.forEachRepo(key, args)` runs `git for-each-repo --config=<key> -- <args>`. `git.cmd` no longer accepts
+  interpolated values with `for-each-repo`, use `git.forEachRepo` to build the command from values.
+- 1408b09: `git.cmd` treats more templates as possibly ending with an option that takes the literal `--` as its value, and
+  rejects a value starting with `-` after that `--`:
+  
+  - an option written after another option, for example ``git.cmd`fetch --prune -o -- ${value}` ``
+  - an option followed by an empty array, which adds no argument, for example ``git.cmd`fetch -o ${[]} -- ${value}` ``
+  
+  `remote update`, `subtree add` and `subtree pull` are recognised with options before the sub-command word, for
+  example ``git.cmd`remote --verbose update -- ${value}` `` and ``git.cmd`subtree -P vendor add -- ${value} main` ``,
+  so a value after the `--` that `git fetch` would read as an option is rejected.
+  
+  `subtree push` passes the arguments after `--` to `git push`, so a value there that starts with `-` is rejected in the
+  same way, for example ``git.cmd`subtree push --prefix=vendor -- ${value} main` ``.
+  
+  `forwardsPathsTo` is exported from `@simple-git/argv-parser`, it returns the name of the `git` command that receives the
+  arguments after `--`.
+- 6050677: `pathspec()` values are analysed where `git` receives them, after the `--`, rather than where they were written:
+  
+  - `parseArgv` reads the options that follow a `pathspec()` as options, and an option written before a `pathspec()`
+    as taking the `--` that is placed in front of it. `paths` lists what `git` reads as paths.
+  - `git.cmd` treats an option written before a `pathspec()` value as possibly taking the `--` that follows, as
+    it already did when nothing came between them.
+  - The new `suffixPaths(tokens)` export returns the argument list as `git` receives it. simple-git uses it to move
+    `pathspec()` values.
+  - Arguments that aren't strings, such as numbers, are converted to strings.
+- 1b32fa0: `git.cmd` detects arrays that aren't after a literal `--` that ends the options, and empty values: an empty string, an
+  empty array or an array containing an empty string. The first time each is seen it emits a warning with the code
+  `SIMPLE_GIT_ARGUMENT_SMELL`. With `strict: true` they are rejected.
+  
+  `parseTemplate` is exported from `@simple-git/argv-parser`, it returns the same `argv` as `templateArgv` with a list of
+  the `smells` found in the template.
+- 18ba1ff: `git bisect run <cmd>` and `git submodule foreach <cmd>` run the command named in their arguments, so they now
+  should trigger the `unsafe.allowUnsafeExec` setting for both `git.raw` and `git.cmd`.
+  
+  `git bisect view <cmd>` and `git bisect visualize <cmd>` run a git command in place of `git log`, so need it as well.
+- Updated dependencies [7603624]
+- Updated dependencies [773f8cc]
+- Updated dependencies [1408b09]
+- Updated dependencies [6050677]
+- Updated dependencies [1b32fa0]
+- Updated dependencies [18ba1ff]
+  - @simple-git/argv-parser@3.1.4
+
 ## 4.3.0
 
 ### Minor Changes
