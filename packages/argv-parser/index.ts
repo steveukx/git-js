@@ -28,6 +28,7 @@ export {
    templateArgv,
 } from './src/template/template-argv';
 export { type TemplateArgvValue, TemplateValue } from './src/template/template-values';
+export { type LazyText, lazyText } from './src/utils/lazy-text';
 export type {
    Vulnerability,
    VulnerabilityCategory,

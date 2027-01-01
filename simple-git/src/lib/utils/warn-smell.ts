@@ -1,4 +1,4 @@
-import type { ArgvSmellType, TemplateSmellType } from '@simple-git/argv-parser';
+import { type ArgvSmellType, lazyText, type TemplateSmellType } from '@simple-git/argv-parser';
 
 import { createLogger } from '../git-logger';
 
@@ -37,7 +37,9 @@ const SMELLS: Record<SmellType, { description: string; advice: string }> = {
 /** Smells already warned about in this process, warnings are only emitted once per type. */
 const warned = new Set<SmellType>();
 
-export function warnSmell(type: SmellType, found: string) {
+/** `describe` is only called when there is a warning or a debug log to write. */
+export function warnSmell(type: SmellType, describe: () => string) {
+   const found = lazyText(describe);
    logger(`argument smell %s: %s`, type, found);
    if (warned.has(type)) {
       return;
