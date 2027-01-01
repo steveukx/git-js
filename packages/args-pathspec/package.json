@@ -24,8 +24,8 @@
     "prepublishOnly": "pnpm build:pkg"
   },
   "devDependencies": {
-    "vite": "^7.3.7",
-    "vitest": "^3.0.0"
+    "vite": "^8.4.6",
+    "vitest": "^4.1.12"
   },
   "keywords": [
     "git",

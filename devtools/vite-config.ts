@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 export function legacyExportFormatPlugin() {
    return {
@@ -35,11 +35,11 @@ export const baseConfig = (name: string) =>
             fileName: (format) => `index.${format === 'es' ? 'mjs' : 'cjs'}`,
          },
          outDir: 'dist',
-         rollupOptions: {
+         rolldownOptions: {
             external(id) {
                return /^(debug|node:|@kwsites|@simple-git\/)/.test(id);
             },
-            plugins: [],
+            output: { strict: true },
          },
          sourcemap: true,
       },

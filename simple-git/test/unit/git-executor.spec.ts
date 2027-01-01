@@ -1,4 +1,4 @@
-import type { SimpleGit } from 'src/typings';
+import type { SimpleGit } from '../../src/typings';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 import { newSimpleGit, wait } from './__fixtures__';

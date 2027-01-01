@@ -2,9 +2,6 @@
   "name": "@simple-git/repo",
   "version": "3.1.1",
   "private": true,
-  "resolutions": {
-    "typescript": "^5.7.3"
-  },
   "scripts": {
     "build": "pnpm -r run build",
     "build:pkg": "pnpm -r run build:pkg",
@@ -21,11 +18,12 @@
     "@changesets/changelog-github": "2.0.1",
     "@changesets/cli": "3.1.0",
     "tsx": "^4.21.0",
-    "typescript": "^5"
+    "typescript": "^7.1.2"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.1.4",
-    "@kwsites/exec-p": "^0.4.0"
+    "@kwsites/exec-p": "^0.4.0",
+    "vitest": "^4.1.12"
   },
   "packageManager": "pnpm@11.20.0"
 }

@@ -2,7 +2,8 @@
   "extends": "../../simple-git/tsconfig.json",
   "compilerOptions": {
     "rootDir": ".",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "types": []
   },
   "exclude": ["node_modules"],
   "include": ["index.ts", "src", "test"]

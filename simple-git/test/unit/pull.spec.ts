@@ -1,5 +1,5 @@
 import { promiseError } from '@kwsites/promise-result';
-import type { MergeResult, SimpleGit } from 'src/typings';
+import type { MergeResult, SimpleGit } from '../../src/typings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GitResponseError } from '../../src/lib/errors/git-response-error';

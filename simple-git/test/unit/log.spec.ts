@@ -1,6 +1,6 @@
 import { promiseError } from '@kwsites/promise-result';
 import { pathspec } from '@simple-git/args-pathspec';
-import type { LogResult, SimpleGit } from 'src/typings';
+import type { LogResult, SimpleGit } from '../../src/typings';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TaskConfigurationError } from '../..';

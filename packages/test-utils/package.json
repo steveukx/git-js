@@ -4,5 +4,9 @@
   "private": true,
   "peerDependencies": {
     "simple-git": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.10",
+    "vitest": "^4.1.12"
   }
 }
