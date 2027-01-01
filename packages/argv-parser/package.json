@@ -27,7 +27,7 @@
     "@simple-git/args-pathspec": "workspace:^"
   },
   "devDependencies": {
-    "vite": "^7.3.7",
+    "vite": "^7.3.8",
     "vitest": "^3.0.0"
   },
   "keywords": [
