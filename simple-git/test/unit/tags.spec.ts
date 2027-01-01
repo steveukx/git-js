@@ -13,6 +13,21 @@ describe('tags', () => {
    describe('simple-git', () => {
       beforeEach(() => (git = newSimpleGit()));
 
+      it('creates a lightweight tag at a specific commit', async () => {
+         const task = git.addTag('v1.0.0', 'HEAD~1', callback);
+         await closeWithSuccess('');
+         expect(await task).toEqual({ name: 'v1.0.0' });
+         expect(callback).toHaveBeenCalledWith(null, { name: 'v1.0.0' });
+         assertExecutedCommands('tag', '--', 'v1.0.0', 'HEAD~1');
+      });
+
+      it('still accepts a callback as the second argument', async () => {
+         const task = git.addTag('v1.0.0', callback);
+         await closeWithSuccess('');
+         expect(callback).toHaveBeenCalledWith(null, await task);
+         assertExecutedCommands('tag', 'v1.0.0');
+      });
+
       it('with a character prefix', () => {
          expect(parseTagList('v1.0.0 \n v0.0.1 \n v0.6.2')).toEqual(
             expect.objectContaining({

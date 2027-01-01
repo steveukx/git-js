@@ -221,15 +221,18 @@ Git.prototype.revert = function (commit) {
 };
 
 /**
- * Add a lightweight tag to the head of the current branch
+ * Add a lightweight tag at a specific commit or at HEAD.
  */
-Git.prototype.addTag = function (name) {
-   const task =
-      typeof name === 'string'
-         ? addTagTask(name)
-         : configurationErrorTask('Git.addTag requires a tag name');
+Git.prototype.addTag = function (name, commit) {
+   const next = trailingFunctionArgument(arguments);
+   if (typeof name !== 'string') {
+      return this._runTask(configurationErrorTask('Git.addTag requires a tag name'), next);
+   }
+   if (commit !== undefined && typeof commit !== 'string' && typeof commit !== 'function') {
+      return this._runTask(configurationErrorTask('Git.addTag requires a commit string'), next);
+   }
 
-   return this._runTask(task, trailingFunctionArgument(arguments));
+   return this._runTask(addTagTask(name, typeof commit === 'string' ? commit : undefined), next);
 };
 
 /**

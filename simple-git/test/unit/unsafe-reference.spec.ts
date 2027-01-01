@@ -52,6 +52,7 @@ const rows: Row[] = [
    { args: ['config', '--get', 'user.email'] },
    { args: ['config', 'user.email', 'a@example.com'] },
    { args: ['tag', '-a', 'v1.0.0', '-m', 'release'] },
+   { args: ['tag', '--', 'v1.0.0', 'HEAD~1'] },
    { args: ['ls-remote', '--tags', 'origin'] },
    { args: ['submodule', 'update', '--init', '--recursive'] },
    { args: ['stash', 'push', '-m', 'wip'] },

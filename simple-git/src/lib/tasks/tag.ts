@@ -20,10 +20,10 @@ export function tagListTask(customArgs: string[] = []): StringTask<TagResult> {
 /**
  * Task used by `git.addTag`
  */
-export function addTagTask(name: string): StringTask<{ name: string }> {
+export function addTagTask(name: string, commit?: string): StringTask<{ name: string }> {
    return {
       format: 'utf-8',
-      commands: ['tag', name],
+      commands: commit === undefined ? ['tag', name] : ['tag', '--', name, commit],
       parser() {
          return { name };
       },
