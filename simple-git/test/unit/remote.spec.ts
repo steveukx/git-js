@@ -39,6 +39,36 @@ describe('remotes', () => {
          ]);
       });
 
+      it.each([
+         ['a path with spaces', '/path/to my/some repo.git'],
+         ['a Windows path with spaces', 'C:/My Projects/repo.git'],
+         ['a path with brackets', '/path/to (fetch) [x]/repo (copy).git'],
+      ])('parses verbose response for %s', (_title, url) => {
+         const actual = getRemotesTask(true).parser(
+            `origin\t${url} (fetch)\norigin\t${url} (push)\n`,
+            ''
+         );
+
+         expect(actual).toEqual([{ name: 'origin', refs: { fetch: url, push: url } }]);
+      });
+
+      it('parses verbose response for a partial clone', () => {
+         const actual = getRemotesTask(true).parser(
+            'origin\t/some repo.git (fetch) [blob:none]\norigin\t/some repo.git (push)\n',
+            ''
+         );
+
+         expect(actual).toEqual([
+            { name: 'origin', refs: { fetch: '/some repo.git', push: '/some repo.git' } },
+         ]);
+      });
+
+      it('parses verbose response for a remote without a url', () => {
+         expect(getRemotesTask(true).parser('origin\t\n', '')).toEqual([
+            { name: 'origin', refs: { fetch: '', push: '' } },
+         ]);
+      });
+
       it('parses empty non-verbose', () => {
          const task = getRemotesTask(false);
          expect(

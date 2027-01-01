@@ -14,15 +14,19 @@ export interface RemoteWithRefs extends RemoteWithoutRefs {
 export function parseGetRemotes(text: string): RemoteWithoutRefs[] {
    const remotes: { [name: string]: RemoteWithoutRefs } = {};
 
-   forEach(text, ([name]) => (remotes[name] = { name }));
+   forEachRemote(text, (name) => (remotes[name] = { name }));
 
    return Object.values(remotes);
 }
 
+// The url can contain spaces, and in a partial clone the purpose is followed by the filter:
+// `origin <tab> /path/to my/repo.git (fetch) [blob:none]`
+const urlAndPurpose = /^(.+)\s\((fetch|push)\)(?:\s\[.*])?$/;
+
 export function parseGetRemotesVerbose(text: string): RemoteWithRefs[] {
    const remotes: { [name: string]: RemoteWithRefs } = {};
 
-   forEach(text, ([name, url, purpose]) => {
+   forEachRemote(text, (name, details) => {
       if (!Object.hasOwn(remotes, name)) {
          remotes[name] = {
             name: name,
@@ -30,14 +34,18 @@ export function parseGetRemotesVerbose(text: string): RemoteWithRefs[] {
          };
       }
 
+      const [, url, purpose] = urlAndPurpose.exec(details) || [];
       if (purpose && url) {
-         remotes[name].refs[purpose.replace(/[^a-z]/g, '') as keyof RemoteWithRefs['refs']] = url;
+         remotes[name].refs[purpose as keyof RemoteWithRefs['refs']] = url;
       }
    });
 
    return Object.values(remotes);
 }
 
-function forEach(text: string, handler: (line: string[]) => void) {
-   forEachLineWithContent(text, (line) => handler(line.split(/\s+/)));
+function forEachRemote(text: string, handler: (name: string, details: string) => void) {
+   forEachLineWithContent(text, (line) => {
+      const [name] = line.split(/\s/, 1);
+      handler(name, line.slice(name.length).trim());
+   });
 }

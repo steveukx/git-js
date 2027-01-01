@@ -27,6 +27,15 @@ describe('remote', () => {
       expect(await git.getRemotes(true)).toEqual([]);
    });
 
+   it('reads the url of a remote with spaces in its path', async () => {
+      const url = '/path/to my/some repo.git';
+      const git = newSimpleGit(context.root).addRemote('origin', url);
+
+      expect(await git.getRemotes(true)).toEqual([
+         { name: 'origin', refs: { fetch: url, push: url } },
+      ]);
+   });
+
    it('allows setting the remote url', async () => {
       const git = newSimpleGit(context.root);
 
