@@ -77,8 +77,8 @@ export interface SimpleGitBase {
     * - wrap values with `remoteUrl()` or `refName()` for stricter validation
     * - for `git for-each-repo`, no interpolated values are accepted, use `git.forEachRepo` instead
     *
-    * With `strict: true`, arrays are only accepted after a literal `--` that ends the options, and empty values
-    * (an empty string, an empty array or an array containing an empty string) are rejected.
+    * An array that isn't after a literal `--` that ends the options, or an empty value (an empty string, an empty
+    * array or an array containing an empty string), emits a warning. With `strict: true` they are rejected.
     *
     * ```typescript
     * import { pathspec, refName, remoteUrl, simpleGit } from 'simple-git';

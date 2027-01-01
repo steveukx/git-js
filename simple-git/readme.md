@@ -337,9 +337,10 @@ await git.cmd`fetch origin ${branch}`;
 arguments `git.cmd` builds are still checked by the [unsafe actions](https://github.com/steveukx/git-js/blob/main/docs/PLUGIN-UNSAFE-ACTIONS.md) and
 [allow config](https://github.com/steveukx/git-js/blob/main/docs/PLUGIN-UNSAFE-ACTIONS.md#allow-config) rules.
 
-With `strict: true`, the number and position of the arguments must match the template: arrays are only accepted
-after a literal `--`, and empty values (an empty string, an empty array or an array containing an empty string) are
-rejected.
+The number and position of the arguments should match the template, so an array that isn't after a literal `--`, or an
+empty value (an empty string, an empty array or an array containing an empty string), emits a
+[warning](https://github.com/steveukx/git-js/blob/main/docs/PLUGIN-UNSAFE-ACTIONS.md#argument-smells) the first time it
+is seen. With `strict: true` they are rejected.
 
 ```typescript
 const git = simpleGit({ strict: true });

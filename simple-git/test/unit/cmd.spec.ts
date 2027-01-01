@@ -143,8 +143,13 @@ describe('git.cmd', () => {
          );
       });
 
-      it('is not applied without strict', async () => {
-         await expectArgs(newSimpleGit().cmd`log ${['main']}`, 'log', 'main');
+      it('rejects an unsafe value with the same error as default settings', async () => {
+         for (const strict of [false, true]) {
+            await expectRejected(
+               newSimpleGit({ strict }).cmd`fetch -o ${[]} -- ${'--upload-pack=cmd'}`,
+               'the earlier "--" is the value of an option'
+            );
+         }
       });
    });
 
