@@ -42,6 +42,13 @@ describe('template smells', () => {
       ['one between text', () => parse`log origin/${''} -- ${'a'}`, "log origin/${''} -- ${…}"],
       ['an empty array', () => parse`add -- ${[]}`, 'add -- ${[]}'],
       ['an array containing one', () => parse`add -- ${['a', '']}`, 'add -- ${[…]}'],
+      ['the first of two arrays', () => parse`add -- ${[]} ${['a']}`, 'add -- ${[]} ${[…]}'],
+      ['the second of two arrays', () => parse`add -- ${['a']} ${[]}`, 'add -- ${[…]} ${[]}'],
+      [
+         'in the second of two arrays',
+         () => parse`add -- ${['a']} ${['b', '']}`,
+         'add -- ${[…]} ${[…]}',
+      ],
    ])('reports an empty value: %s', (_name, build, template) => {
       expect(build().smells).toEqual([{ type: 'empty-value', template }]);
    });
