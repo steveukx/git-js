@@ -3,6 +3,7 @@ import { isPathSpec, toPaths } from '@simple-git/args-pathspec';
 import { forwardsArgumentsTo } from '../flags/forwarding-tasks';
 import { GLOBAL } from '../tokens/flag-specs';
 import { mayTakeNextToken } from '../tokens/may-take-next-token';
+import { lazyText } from '../utils/lazy-text';
 import { TemplateValue } from './template-values';
 
 /**
@@ -140,8 +141,8 @@ export type TemplateSmellType = 'array-before-double-dash' | 'empty-value';
 /** A pattern in the interpolated values that isn't necessarily wrong, but may not be what was intended. */
 export interface TemplateSmell {
    type: TemplateSmellType;
-   /** The template, with a placeholder for each of the values */
-   template: string;
+   /** The template, with a placeholder for each of the values. Created when it is first read */
+   readonly template: string;
 }
 
 export interface ParsedTemplate {
@@ -512,8 +513,15 @@ export function parseTemplate(
       fail(`no git sub-command supplied`);
    }
 
+   const template = lazyText(() => describeTemplate(strings, values));
+
    return {
       argv,
-      smells: [...smells].map((type) => ({ type, template: describeTemplate(strings, values) })),
+      smells: [...smells].map((type) => ({
+         type,
+         get template() {
+            return String(template);
+         },
+      })),
    };
 }

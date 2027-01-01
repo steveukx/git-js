@@ -30,11 +30,11 @@ export function cmdTask(
    try {
       const { argv, smells } = parseTemplate(strings, values);
 
-      for (const { type, template } of smells) {
+      for (const smell of smells) {
          if (strict) {
-            return configurationErrorTask(`git.cmd: ${STRICT_ERRORS[type]}`);
+            return configurationErrorTask(`git.cmd: ${STRICT_ERRORS[smell.type]}`);
          }
-         warnSmell(type, `git.cmd\`${template}\``);
+         warnSmell(smell.type, () => `git.cmd\`${smell.template}\``);
       }
 
       return straightThroughStringTask(argv, trimmed);

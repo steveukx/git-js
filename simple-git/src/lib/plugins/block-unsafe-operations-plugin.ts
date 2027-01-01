@@ -85,7 +85,7 @@ export function blockUnsafeOperationsPlugin({
                   );
                }
             }
-            warnSmell(smell.type, smell.tokens.join(', '));
+            warnSmell(smell.type, () => smell.tokens.join(', '));
          }
 
          for (const vulnerability of [...argv.vulnerabilities, ...environment.vulnerabilities]) {
