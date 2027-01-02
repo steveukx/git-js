@@ -7,7 +7,6 @@ import { GitResponseError } from '../errors/git-response-error';
 import { parseBranchSummary } from '../parsers/parse-branch';
 import { hasBranchDeletionError, parseBranchDeletions } from '../parsers/parse-branch-delete';
 import type { StringTask } from '../types';
-import { bufferToString } from '../utils';
 
 export function containsDeleteBranchCommand(commands: string[]) {
    const deleteCommands = ['-d', '-D', '--delete'];
@@ -83,15 +82,12 @@ export function deleteBranchTask(
       parser(stdOut, stdErr) {
          return parseBranchDeletions(stdOut, stdErr).branches[branch]!;
       },
-      onError({ exitCode, stdErr, stdOut }, error, _, fail) {
+      onError({ exitCode, stdErr, stdOut }, error, _, fail, decode) {
          if (!hasBranchDeletionError(String(error), exitCode)) {
             return fail(error);
          }
 
-         throw new GitResponseError(
-            task.parser(bufferToString(stdOut), bufferToString(stdErr)),
-            String(error)
-         );
+         throw new GitResponseError(task.parser(decode(stdOut), decode(stdErr)), String(error));
       },
    };
 

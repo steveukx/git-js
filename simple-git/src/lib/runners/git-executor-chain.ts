@@ -8,6 +8,7 @@ import type {
    GitExecutorResult,
    Maybe,
    outputHandler,
+   ResponseDecoder,
    RunnableTask,
    SimpleGitExecutor,
    SimpleGitTask,
@@ -95,7 +96,14 @@ export class GitExecutorChain implements SimpleGitExecutor {
          this.outputHandler,
          logger.step('SPAWN')
       );
-      const outputStreams = await this.handleTaskData(task, args, raw, logger.step('HANDLE'));
+      const decode = this.responseDecoder(task, args);
+      const outputStreams = await this.handleTaskData(
+         task,
+         args,
+         raw,
+         decode,
+         logger.step('HANDLE')
+      );
 
       logger(`passing response to task's parser as a %s`, task.format);
 
@@ -103,7 +111,7 @@ export class GitExecutorChain implements SimpleGitExecutor {
          return callTaskParser(task.parser, outputStreams);
       }
 
-      return callTaskParser(task.parser, outputStreams.asStrings());
+      return callTaskParser(task.parser, outputStreams.asStrings(decode));
    }
 
    private async attemptEmptyTask(task: EmptyTask, logger: OutputLogger) {
@@ -115,6 +123,7 @@ export class GitExecutorChain implements SimpleGitExecutor {
       task: SimpleGitTask<R>,
       args: string[],
       result: GitExecutorResult,
+      decode: ResponseDecoder,
       logger: OutputLogger
    ): Promise<GitOutputStreams> {
       const { exitCode, rejection, stdOut, stdErr } = result;
@@ -128,6 +137,7 @@ export class GitExecutorChain implements SimpleGitExecutor {
             {
                ...this.taskContext(task, args),
                ...result,
+               decode,
             }
          );
 
@@ -148,7 +158,8 @@ export class GitExecutorChain implements SimpleGitExecutor {
                      )
                   );
                },
-               fail
+               fail,
+               decode
             );
          }
 
@@ -260,6 +271,19 @@ export class GitExecutorChain implements SimpleGitExecutor {
       });
 
       return rejection;
+   }
+
+   private responseDecoder<R>(task: SimpleGitTask<R>, args: string[]): ResponseDecoder {
+      return (data) => {
+         const buffer = Array.isArray(data) ? Buffer.concat(data) : data;
+         if (!buffer.length) {
+            return '';
+         }
+
+         return this._plugins
+            .exec('task.decode', buffer, this.taskContext(task, args))
+            .toString('utf8');
+      };
    }
 
    private taskContext<R>(task: SimpleGitTask<R>, commands: string[]): SimpleGitTaskPluginContext {

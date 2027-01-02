@@ -87,7 +87,7 @@ describe('log', () => {
          'format': { hash: '%H', author: '%aN' },
       });
       await closeWithSuccess(`
-òòòòòò 5806c0c1c5d8f8a949e95f8e1cbff7e149eef96b !! kobbikobb òò
+${START_BOUNDARY}5806c0c1c5d8f8a949e95f8e1cbff7e149eef96b !! kobbikobb${COMMIT_BOUNDARY}
  foo.js | 113 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------------------------------
  1 file changed, 70 insertions(+), 43 deletions(-)
 
@@ -158,16 +158,16 @@ ${START_BOUNDARY} d2934ee302221577157640cb8cc4995a915f7367${SPLITTER}2019-07-14 
    it('with stat', async () => {
       const task = git.log(['--stat']);
       await closeWithSuccess(`
-òòòòòò 5806c0c1c5d8f8a949e95f8e1cbff7e149eef96b ò 2019-07-18 00:10:25 +0000 ò Exposes issue #382 ò HEAD -> pr/383 ò  ò kobbikobb ò jakobjo@temposoftware.com òò
+${START_BOUNDARY}5806c0c1c5d8f8a949e95f8e1cbff7e149eef96b${SPLITTER}2019-07-18 00:10:25 +0000${SPLITTER}Exposes issue #382${SPLITTER}HEAD -> pr/383${SPLITTER}${SPLITTER}kobbikobb${SPLITTER}jakobjo@temposoftware.com${COMMIT_BOUNDARY}
  foo.js | 113 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------------------------------
  1 file changed, 70 insertions(+), 43 deletions(-)
 
-òòòòòò 4ecd1349876c3914b0294fcfa482c8d3add054db ò 2019-07-14 09:25:52 +0100 ò 1.121.0 ò tag: v1.121.0, origin/master, origin/HEAD, master ò  ò Steve King ò steve@mydev.co òò
+${START_BOUNDARY}4ecd1349876c3914b0294fcfa482c8d3add054db${SPLITTER}2019-07-14 09:25:52 +0100${SPLITTER}1.121.0${SPLITTER}tag: v1.121.0, origin/master, origin/HEAD, master${SPLITTER}${SPLITTER}Steve King${SPLITTER}steve@mydev.co${COMMIT_BOUNDARY}
  package.json | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
-òòòòòò 1e4bf3959481d20586e05c849e965b015c400187 ò 2019-07-14 09:25:33 +0100 ò Merge branch 'dependencies' ò  ò  ò Steve King ò steve@mydev.co òò
-òòòòòò d2934ee302221577157640cb8cc4995a915f7367 ò 2019-07-14 09:15:16 +0100 ò Update dependencies to remove fully deprecated (and now vulnerable) nodeunit while the v2 rewrite is in progress ò origin/dependencies, dependencies ò  ò Steve King ò steve@mydev.co òò
+${START_BOUNDARY}1e4bf3959481d20586e05c849e965b015c400187${SPLITTER}2019-07-14 09:25:33 +0100${SPLITTER}Merge branch 'dependencies'${SPLITTER}${SPLITTER}${SPLITTER}Steve King${SPLITTER}steve@mydev.co${COMMIT_BOUNDARY}
+${START_BOUNDARY}d2934ee302221577157640cb8cc4995a915f7367${SPLITTER}2019-07-14 09:15:16 +0100${SPLITTER}Update dependencies to remove fully deprecated (and now vulnerable) nodeunit while the v2 rewrite is in progress${SPLITTER}origin/dependencies, dependencies${SPLITTER}${SPLITTER}Steve King${SPLITTER}steve@mydev.co${COMMIT_BOUNDARY}
  .gitignore   |    1 -
  package.json |   12 +-
  yarn.lock    | 2312 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -201,16 +201,16 @@ ${START_BOUNDARY} d2934ee302221577157640cb8cc4995a915f7367${SPLITTER}2019-07-14 
    it('allows for multi-line commit messages', async () => {
       const task = git.log({ multiLine: true });
       await closeWithSuccess(`
-${START_BOUNDARY}aaf7f71d53fdbe5f1783f4cc34514cb1067b9131 ò 2019-07-09 11:33:17 +0100 ò hello world ò HEAD -> master ò hello
+${START_BOUNDARY}aaf7f71d53fdbe5f1783f4cc34514cb1067b9131${SPLITTER}2019-07-09 11:33:17 +0100${SPLITTER}hello world${SPLITTER}HEAD -> master${SPLITTER}hello
 world
- ò Steve King ò steve@mydev.co${COMMIT_BOUNDARY}
-${START_BOUNDARY}592ea103c33666fc4faf80e7fd68e655619ce137 ò 2019-07-03 07:11:52 +0100 ò blah ò  ò blah
- ò Steve King ò steve@mydev.co${COMMIT_BOUNDARY}
+${SPLITTER}Steve King${SPLITTER}steve@mydev.co${COMMIT_BOUNDARY}
+${START_BOUNDARY}592ea103c33666fc4faf80e7fd68e655619ce137${SPLITTER}2019-07-03 07:11:52 +0100${SPLITTER}blah${SPLITTER}${SPLITTER}blah
+${SPLITTER}Steve King${SPLITTER}steve@mydev.co${COMMIT_BOUNDARY}
       `);
 
       assertExecutedCommands(
          'log',
-         `--pretty=format:òòòòòò %H ò %aI ò %s ò %D ò %B ò %aN ò %aE${COMMIT_BOUNDARY}`
+         `--pretty=format:${START_BOUNDARY}%H${SPLITTER}%aI${SPLITTER}%s${SPLITTER}%D${SPLITTER}%B${SPLITTER}%aN${SPLITTER}%aE${COMMIT_BOUNDARY}`
       );
 
       expect((await task).all).toEqual([
@@ -228,13 +228,13 @@ ${START_BOUNDARY}592ea103c33666fc4faf80e7fd68e655619ce137 ò 2019-07-03 07:11:52
    it('allows for single-line commit messages', async () => {
       const task = git.log({ multiLine: false });
       await closeWithSuccess(`
-${START_BOUNDARY}aaf7f71d53fdbe5f1783f4cc34514cb1067b9131 ò 2019-07-09 11:33:17 +0100 ò hello world ò HEAD -> master ò  ò Steve King ò steve@mydev.co${COMMIT_BOUNDARY}
-${START_BOUNDARY}592ea103c33666fc4faf80e7fd68e655619ce137 ò 2019-07-03 07:11:52 +0100 ò blah ò  ò  ò Steve King ò steve@mydev.co${COMMIT_BOUNDARY}
+${START_BOUNDARY}aaf7f71d53fdbe5f1783f4cc34514cb1067b9131${SPLITTER}2019-07-09 11:33:17 +0100${SPLITTER}hello world${SPLITTER}HEAD -> master${SPLITTER}${SPLITTER}Steve King${SPLITTER}steve@mydev.co${COMMIT_BOUNDARY}
+${START_BOUNDARY}592ea103c33666fc4faf80e7fd68e655619ce137${SPLITTER}2019-07-03 07:11:52 +0100${SPLITTER}blah${SPLITTER}${SPLITTER}${SPLITTER}Steve King${SPLITTER}steve@mydev.co${COMMIT_BOUNDARY}
       `);
 
       assertExecutedCommands(
          'log',
-         `--pretty=format:òòòòòò %H ò %aI ò %s ò %D ò %b ò %aN ò %aE${COMMIT_BOUNDARY}`
+         `--pretty=format:${START_BOUNDARY}%H${SPLITTER}%aI${SPLITTER}%s${SPLITTER}%D${SPLITTER}%b${SPLITTER}%aN${SPLITTER}%aE${COMMIT_BOUNDARY}`
       );
 
       expect((await task).all).toEqual([
@@ -259,7 +259,7 @@ ${START_BOUNDARY}blah
 ||592ea103c33666fc4faf80e7fd68e655619ce137${COMMIT_BOUNDARY}
       `);
 
-      assertExecutedCommands('log', `--pretty=format:òòòòòò %B||%H${COMMIT_BOUNDARY}`);
+      assertExecutedCommands('log', `--pretty=format:${START_BOUNDARY}%B||%H${COMMIT_BOUNDARY}`);
 
       expect((await task).all).toEqual([
          { hash: 'aaf7f71d53fdbe5f1783f4cc34514cb1067b9131', body: 'hello\nworld\n' },
@@ -270,10 +270,10 @@ ${START_BOUNDARY}blah
    it('picks out the latest item', async () => {
       const task = git.log();
       await closeWithSuccess(`
-${START_BOUNDARY}ca931e641eb2929cf86093893e9a467e90bf4c9b ò 2016-01-04 18:54:56 +0100 ò Fix log.latest. (HEAD, stmbgr-master) ò stmbgr ò stmbgr@gmail.com${COMMIT_BOUNDARY}
-${START_BOUNDARY}8655cb1cf2a3d6b83f4e6f7ff50ee0569758e805 ò 2016-01-03 16:02:22 +0000 ò Release 1.20.0 (origin/master, origin/HEAD, master) ò Steve King ò steve@mydev.co${COMMIT_BOUNDARY}
-${START_BOUNDARY}d4bdd0c823584519ddd70f8eceb8ff06c0d72324 ò 2016-01-03 16:02:04 +0000 ò Support for any parameters to \`git log\` by supplying \`options\` as an array (tag: 1.20.0) ò Steve King ò ste${COMMIT_BOUNDARY}
-${START_BOUNDARY}207601debebc170830f2921acf2b6b27034c3b1f ò 2016-01-03 15:50:58 +0000 ò Release 1.19.0 ò Steve King ò steve@mydev.co${COMMIT_BOUNDARY}
+${START_BOUNDARY}ca931e641eb2929cf86093893e9a467e90bf4c9b${SPLITTER}2016-01-04 18:54:56 +0100${SPLITTER}Fix log.latest. (HEAD, stmbgr-master)${SPLITTER}stmbgr${SPLITTER}stmbgr@gmail.com${COMMIT_BOUNDARY}
+${START_BOUNDARY}8655cb1cf2a3d6b83f4e6f7ff50ee0569758e805${SPLITTER}2016-01-03 16:02:22 +0000${SPLITTER}Release 1.20.0 (origin/master, origin/HEAD, master)${SPLITTER}Steve King${SPLITTER}steve@mydev.co${COMMIT_BOUNDARY}
+${START_BOUNDARY}d4bdd0c823584519ddd70f8eceb8ff06c0d72324${SPLITTER}2016-01-03 16:02:04 +0000${SPLITTER}Support for any parameters to \`git log\` by supplying \`options\` as an array (tag: 1.20.0)${SPLITTER}Steve King${SPLITTER}ste${COMMIT_BOUNDARY}
+${START_BOUNDARY}207601debebc170830f2921acf2b6b27034c3b1f${SPLITTER}2016-01-03 15:50:58 +0000${SPLITTER}Release 1.19.0${SPLITTER}Steve King${SPLITTER}steve@mydev.co${COMMIT_BOUNDARY}
       `);
 
       expect(await task).toEqual(
@@ -295,15 +295,15 @@ ${START_BOUNDARY}207601debebc170830f2921acf2b6b27034c3b1f ò 2016-01-03 15:50:58
          },
       });
       await closeWithSuccess(`
-${START_BOUNDARY}ca931e641eb2929cf86093893e9a467e90bf4c9b ò Fix log.latest. ò HEAD, stmbgr-master${COMMIT_BOUNDARY}
-${START_BOUNDARY}8655cb1cf2a3d6b83f4e6f7ff50ee0569758e805 ò Release 1.20.0 ò origin/master, origin/HEAD, master${COMMIT_BOUNDARY}
-${START_BOUNDARY}d4bdd0c823584519ddd70f8eceb8ff06c0d72324 ò Support for any parameters to \`git log\` by supplying \`options\` as an array ò tag: 1.20.0${COMMIT_BOUNDARY}
-${START_BOUNDARY}207601debebc170830f2921acf2b6b27034c3b1f ò Release 1.19.0 ò ${COMMIT_BOUNDARY}
+${START_BOUNDARY}ca931e641eb2929cf86093893e9a467e90bf4c9b${SPLITTER}Fix log.latest.${SPLITTER}HEAD, stmbgr-master${COMMIT_BOUNDARY}
+${START_BOUNDARY}8655cb1cf2a3d6b83f4e6f7ff50ee0569758e805${SPLITTER}Release 1.20.0${SPLITTER}origin/master, origin/HEAD, master${COMMIT_BOUNDARY}
+${START_BOUNDARY}d4bdd0c823584519ddd70f8eceb8ff06c0d72324${SPLITTER}Support for any parameters to \`git log\` by supplying \`options\` as an array${SPLITTER}tag: 1.20.0${COMMIT_BOUNDARY}
+${START_BOUNDARY}207601debebc170830f2921acf2b6b27034c3b1f${SPLITTER}Release 1.19.0${SPLITTER}${COMMIT_BOUNDARY}
       `);
 
       assertExecutedCommands(
          'log',
-         `--pretty=format:${START_BOUNDARY}%H ò %s ò %D${COMMIT_BOUNDARY}`
+         `--pretty=format:${START_BOUNDARY}%H${SPLITTER}%s${SPLITTER}%D${COMMIT_BOUNDARY}`
       );
       expect(await task).toEqual(
          like({
@@ -325,16 +325,16 @@ ${START_BOUNDARY}207601debebc170830f2921acf2b6b27034c3b1f ò Release 1.19.0 ò $
          },
       });
       await closeWithSuccess(`
-${START_BOUNDARY}ca931e641eb2929cf86093893e9a467e90bf4c9b ò Fix log.latest.
+${START_BOUNDARY}ca931e641eb2929cf86093893e9a467e90bf4c9b${SPLITTER}Fix log.latest.
 
-Describe the fix ò HEAD, stmbgr-master${COMMIT_BOUNDARY}
-${START_BOUNDARY}8655cb1cf2a3d6b83f4e6f7ff50ee0569758e805 ò Release 1.20.0 ò origin/master, origin/HEAD, master${COMMIT_BOUNDARY}
-${START_BOUNDARY}d4bdd0c823584519ddd70f8eceb8ff06c0d72324 ò Support for any parameters to \`git log\` by supplying \`options\` as an array ò tag: 1.20.0${COMMIT_BOUNDARY}
+Describe the fix${SPLITTER}HEAD, stmbgr-master${COMMIT_BOUNDARY}
+${START_BOUNDARY}8655cb1cf2a3d6b83f4e6f7ff50ee0569758e805${SPLITTER}Release 1.20.0${SPLITTER}origin/master, origin/HEAD, master${COMMIT_BOUNDARY}
+${START_BOUNDARY}d4bdd0c823584519ddd70f8eceb8ff06c0d72324${SPLITTER}Support for any parameters to \`git log\` by supplying \`options\` as an array${SPLITTER}tag: 1.20.0${COMMIT_BOUNDARY}
       `);
 
       assertExecutedCommands(
          'log',
-         `--pretty=format:${START_BOUNDARY}%H ò %b ò %D${COMMIT_BOUNDARY}`
+         `--pretty=format:${START_BOUNDARY}%H${SPLITTER}%b${SPLITTER}%D${COMMIT_BOUNDARY}`
       );
       expect(await task).toEqual(
          like({

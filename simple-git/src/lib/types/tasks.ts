@@ -3,6 +3,12 @@ import type { GitExecutorResult, SimpleGitExecutor } from './index';
 
 export type TaskResponseFormat = Buffer | string;
 
+/**
+ * Converts output received from the `git` process to a string, using the `encoding` configured
+ * on the `simple-git` instance.
+ */
+export type ResponseDecoder = (data: Buffer | Buffer[]) => string;
+
 export interface TaskParser<INPUT extends TaskResponseFormat, RESPONSE> {
    (stdOut: INPUT, stdErr: INPUT): RESPONSE;
 }
@@ -21,7 +27,8 @@ export interface SimpleGitTaskConfiguration<RESPONSE, FORMAT, INPUT extends Task
       result: GitExecutorResult,
       error: Error,
       done: (result: Buffer | Buffer[]) => void,
-      fail: (error: string | Error) => void
+      fail: (error: string | Error) => void,
+      decode: ResponseDecoder
    ) => void;
 }
 

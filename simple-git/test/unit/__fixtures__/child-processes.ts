@@ -5,7 +5,7 @@ import { type MockChildProcess, mockChildProcessModule } from '../__mocks__/mock
 const EXIT_CODE_SUCCESS = 0;
 const EXIT_CODE_ERROR = 1;
 
-export async function writeToStdErr(data = '') {
+export async function writeToStdErr(data: string | Buffer = '') {
    await wait();
    const proc = mockChildProcessModule.$mostRecent();
 
@@ -17,10 +17,10 @@ export async function writeToStdErr(data = '') {
       throw new Error('writeToStdErr: attempting to write to an already closed process');
    }
 
-   proc.stderr.$emit('data', Buffer.from(data));
+   proc.stderr.$emit('data', asBuffer(data));
 }
 
-export async function writeToStdOut(data = '') {
+export async function writeToStdOut(data: string | Buffer = '') {
    await wait();
    const proc = mockChildProcessModule.$mostRecent();
 
@@ -32,7 +32,7 @@ export async function writeToStdOut(data = '') {
       throw new Error('writeToStdOut: attempting to write to an already closed process');
    }
 
-   proc.stdout.$emit('data', Buffer.from(data));
+   proc.stdout.$emit('data', asBuffer(data));
 }
 
 export async function closeWithError(stack = 'CLOSING WITH ERROR', code = EXIT_CODE_ERROR) {
@@ -44,7 +44,7 @@ export async function closeWithError(stack = 'CLOSING WITH ERROR', code = EXIT_C
    await wait();
 }
 
-export async function closeWithSuccess(message = '') {
+export async function closeWithSuccess(message: string | Buffer = '') {
    await wait();
    const match = mockChildProcessModule.$matchingChildProcess((p) => !p.$emitted('exit'));
    if (!match) {
@@ -82,16 +82,24 @@ export function theChildProcessMatching(what: string[] | ((mock: MockChildProces
    });
 }
 
-async function exitChildProcess(proc: MockChildProcess, data: string | null, exitSignal: number) {
+async function exitChildProcess(
+   proc: MockChildProcess,
+   data: string | Buffer | null,
+   exitSignal: number
+) {
    if (proc.$emitted('exit')) {
       throw new Error('exitChildProcess: attempting to exit an already closed process');
    }
 
-   if (typeof data === 'string') {
-      proc.stdout.$emit('data', Buffer.from(data));
+   if (data !== null) {
+      proc.stdout.$emit('data', asBuffer(data));
    }
 
    // exit/close events are bound to the process itself
    proc.$emit('exit', exitSignal);
    proc.$emit('close', exitSignal);
+}
+
+function asBuffer(data: string | Buffer) {
+   return Buffer.isBuffer(data) ? data : Buffer.from(data);
 }

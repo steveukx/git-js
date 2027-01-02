@@ -139,6 +139,17 @@ export interface SimpleGitPluginConfig {
    };
 
    /**
+    * The character encoding used to convert the output of `git` into strings, either the name of
+    * any encoding supported by `TextDecoder` (for example `iso-8859-2` or `windows-1252`), or a
+    * function that will be called with the output and the arguments supplied to `git`.
+    *
+    * Tasks that return a `Buffer` (for example `git.showBuffer`) are not affected.
+    *
+    * Defaults to `utf-8`.
+    */
+   encoding: string | ((data: Buffer, commands: readonly string[]) => string);
+
+   /**
     * Configures the content of errors thrown by the `simple-git` instance for each task
     */
    errors(
