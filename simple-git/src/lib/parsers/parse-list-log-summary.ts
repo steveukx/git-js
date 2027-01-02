@@ -3,11 +3,15 @@ import { LogFormat } from '../args/log-format';
 import { toLinesWithContent } from '../utils';
 import { getDiffParser } from './parse-diff-summary';
 
-export const START_BOUNDARY = 'òòòòòò ';
+/*
+ * ASCII control characters are represented by the same byte in all of the character sets `git` output
+ * can be encoded with, so are matched irrespective of the `encoding` used to read the response.
+ */
+export const START_BOUNDARY = '\x1e\x1e\x1e\x1e\x1e\x1e ';
 
-export const COMMIT_BOUNDARY = ' òò';
+export const COMMIT_BOUNDARY = ' \x1e\x1e';
 
-export const SPLITTER = ' ò ';
+export const SPLITTER = ' \x1f ';
 
 const defaultFieldNames = ['hash', 'date', 'message', 'refs', 'author_name', 'author_email'];
 

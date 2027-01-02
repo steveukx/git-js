@@ -155,10 +155,6 @@ export function prefixedArray<T>(input: T[], prefix: T): T[] {
    return output;
 }
 
-export function bufferToString(input: Buffer | Buffer[]): string {
-   return (Array.isArray(input) ? Buffer.concat(input) : input).toString('utf-8');
-}
-
 export function byteLength(input?: string | Buffer) {
    if (!input) {
       return 0;

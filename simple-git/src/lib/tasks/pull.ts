@@ -3,7 +3,6 @@ import { GitResponseError } from '../errors/git-response-error';
 import { parseMergeResult } from '../parsers/parse-merge';
 import { parsePullErrorResult, parsePullResult } from '../parsers/parse-pull';
 import type { Maybe, StringTask } from '../types';
-import { bufferToString } from '../utils';
 
 export function pullTask(
    remote: Maybe<string>,
@@ -21,9 +20,9 @@ export function pullTask(
       parser(stdOut, stdErr): PullResult {
          return parsePullResult(stdOut, stdErr);
       },
-      onError(result, _error, _done, fail) {
-         const stdOut = bufferToString(result.stdOut);
-         const stdErr = bufferToString(result.stdErr);
+      onError(result, _error, _done, fail, decode) {
+         const stdOut = decode(result.stdOut);
+         const stdErr = decode(result.stdErr);
 
          const pullError = parsePullErrorResult(stdOut, stdErr);
          if (pullError) {

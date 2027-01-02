@@ -49,7 +49,7 @@ export function errorDetectionPlugin(
 
          if (Buffer.isBuffer(error)) {
             return {
-               error: createGitError(context.exitCode, error.toString('utf-8')),
+               error: createGitError(context.exitCode, context.decode(error)),
             };
          }
 

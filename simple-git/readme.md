@@ -153,6 +153,9 @@ await git.pull();
 - [Completion Detection](https://github.com/steveukx/git-js/blob/main/docs/PLUGIN-COMPLETION-DETECTION.md)
    Customise how `simple-git` detects the end of a `git` process.
 
+- [Encoding](https://github.com/steveukx/git-js/blob/main/docs/PLUGIN-ENCODING.md)
+   Configure the character encoding used to read the output of the `git` process.
+
 - [Error Detection](https://github.com/steveukx/git-js/blob/main/docs/PLUGIN-ERRORS.md)
    Customise the detection of errors from the underlying `git` process.
 

@@ -1,6 +1,6 @@
 import type { ChildProcess, SpawnOptions } from 'child_process';
 
-import type { GitExecutorResult } from '../types';
+import type { GitExecutorResult, ResponseDecoder } from '../types';
 
 export type SimpleGitTaskPluginContext = {
    readonly method: string;
@@ -40,9 +40,17 @@ export interface SimpleGitPluginTypes {
          kill(reason: Error): void;
       };
    };
+   /**
+    * Converts output from the child process to a string. Called for each non-empty output being
+    * converted, when no plugin returns a string the output is treated as `utf-8`.
+    */
+   'task.decode': {
+      data: Buffer | string;
+      context: SimpleGitTaskPluginContext & {};
+   };
    'task.error': {
       data: { error?: Error };
-      context: SimpleGitTaskPluginContext & GitExecutorResult;
+      context: SimpleGitTaskPluginContext & GitExecutorResult & { decode: ResponseDecoder };
    };
 }
 

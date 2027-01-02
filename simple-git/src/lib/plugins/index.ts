@@ -4,6 +4,7 @@ export { blockUnsafeOperationsPlugin } from './block-unsafe-operations-plugin';
 export * from './command-config-prefixing-plugin';
 export * from './completion-detection.plugin';
 export * from './custom-binary.plugin';
+export * from './encoding.plugin';
 export * from './error-detection.plugin';
 export * from './input.plugin';
 export * from './plugin-store';

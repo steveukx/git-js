@@ -9,6 +9,7 @@ import {
    commandConfigPrefixingPlugin,
    completionDetectionPlugin,
    customBinaryPlugin,
+   encodingPlugin,
    errorDetectionHandler,
    errorDetectionPlugin,
    inputPlugin,
@@ -58,6 +59,7 @@ export const simpleGit: SimpleGitFactory = (
    plugins.add(suffixPathsPlugin());
 
    plugins.add(inputPlugin(config.input));
+   config.encoding && plugins.add(encodingPlugin(config.encoding));
    plugins.add(errorDetectionPlugin(errorDetectionHandler(true)));
    config.errors && plugins.add(errorDetectionPlugin(config.errors));
 
